@@ -1,0 +1,13 @@
+.gradle/
+.idea/
+*.iml
+build/
+local.properties
+.DS_Store
+
+# 릴리스 서명 키와 비밀번호 — 저장소에 올리지 않는다
+keystore.properties
+keystore/
+*.jks
+*.keystore
+release/*.apk
