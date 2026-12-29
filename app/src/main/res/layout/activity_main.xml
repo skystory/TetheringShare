@@ -31,12 +31,6 @@
             android:src="@drawable/ic_stats" />
 
         <ImageButton
-            android:id="@+id/receive_top_button"
-            style="@style/TopBarButton"
-            android:contentDescription="@string/receive_title"
-            android:src="@drawable/ic_receive" />
-
-        <ImageButton
             android:id="@+id/settings_top_button"
             style="@style/TopBarButton"
             android:contentDescription="@string/settings_title"

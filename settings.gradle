@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = 'TetheringShare'
 include ':app'
+include ':vpnclient'

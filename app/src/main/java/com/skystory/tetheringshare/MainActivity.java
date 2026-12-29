@@ -48,7 +48,6 @@ public final class MainActivity extends Activity implements ShareStatusStore.Lis
     private TextView statusText;
     private TextView wifiNameText;
     private Button toggleButton;
-    private View receiveTopButton;
     private View trafficSection;
     private TextView downloadedText;
     private TextView uploadedText;
@@ -67,7 +66,6 @@ public final class MainActivity extends Activity implements ShareStatusStore.Lis
         statusText = findViewById(R.id.status_text);
         wifiNameText = findViewById(R.id.wifi_name_text);
         toggleButton = findViewById(R.id.toggle_button);
-        receiveTopButton = findViewById(R.id.receive_top_button);
         trafficSection = findViewById(R.id.traffic_section);
         downloadedText = findViewById(R.id.downloaded_text);
         uploadedText = findViewById(R.id.uploaded_text);
@@ -82,8 +80,6 @@ public final class MainActivity extends Activity implements ShareStatusStore.Lis
         setUpTabs();
 
         toggleButton.setOnClickListener(clickedView -> toggleSharing());
-        receiveTopButton.setOnClickListener(clickedView ->
-                startActivity(new Intent(this, ReceiveActivity.class)));
         findViewById(R.id.settings_top_button).setOnClickListener(clickedView ->
                 startActivity(new Intent(this, SettingsActivity.class)));
         findViewById(R.id.stats_top_button).setOnClickListener(clickedView ->
@@ -152,10 +148,6 @@ public final class MainActivity extends Activity implements ShareStatusStore.Lis
         trafficSection.setVisibility(isRunning ? View.VISIBLE : View.GONE);
         connectSection.setVisibility(isRunning ? View.VISIBLE : View.GONE);
         idleHint.setVisibility(isActive ? View.GONE : View.VISIBLE);
-
-        // 공유 중에는 받기를 함께 켤 수 없다.
-        receiveTopButton.setEnabled(!isActive);
-        receiveTopButton.setAlpha(isActive ? 0.4f : 1f);
 
         if (isRunning) {
             showConnectGuide(SetupGuideSite.buildGuideUrl(shareStatus.proxyHost, ShareSettings.PROXY_PORT));

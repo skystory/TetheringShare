@@ -1,6 +1,8 @@
 package com.skystory.tetheringshare;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.view.View;
@@ -9,6 +11,11 @@ import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 
 import com.skystory.tetheringshare.settings.DeviceAccessStore;
 import com.skystory.tetheringshare.settings.NetworkLabelFilter;
@@ -71,6 +78,8 @@ public final class SettingsActivity extends Activity {
 
         findViewById(R.id.save_button).setOnClickListener(clickedView -> saveAndClose());
         findViewById(R.id.back_button).setOnClickListener(clickedView -> finish());
+        findViewById(R.id.vpn_apk_button).setOnClickListener(clickedView -> shareVpnApk());
+        setUpTabs();
     }
 
     private void saveAndClose() {
@@ -144,6 +153,51 @@ public final class SettingsActivity extends Activity {
 
     private static String formatZeroAsBlank(int value) {
         return value <= 0 ? "" : String.valueOf(value);
+    }
+
+    /** 내장된 테더링쉐어VPN 설치 파일을 꺼내 공유(보내기/저장/설치)할 수 있게 한다. */
+    private void setUpTabs() {
+        int[] tabIds = {R.id.settings_tab_wifi, R.id.settings_tab_behavior,
+                R.id.settings_tab_data, R.id.settings_tab_security, R.id.settings_tab_vpn};
+        for (int tabId : tabIds) {
+            findViewById(tabId).setOnClickListener(clickedTab -> selectTab(clickedTab.getId()));
+        }
+        selectTab(R.id.settings_tab_wifi);
+    }
+
+    private void selectTab(int selectedTabId) {
+        showPanel(R.id.settings_tab_wifi, R.id.panel_wifi, selectedTabId);
+        showPanel(R.id.settings_tab_behavior, R.id.panel_behavior, selectedTabId);
+        showPanel(R.id.settings_tab_data, R.id.panel_data, selectedTabId);
+        showPanel(R.id.settings_tab_security, R.id.panel_security, selectedTabId);
+        showPanel(R.id.settings_tab_vpn, R.id.panel_vpn, selectedTabId);
+    }
+
+    private void showPanel(int tabId, int panelId, int selectedTabId) {
+        boolean selected = tabId == selectedTabId;
+        findViewById(tabId).setSelected(selected);
+        findViewById(panelId).setVisibility(selected ? android.view.View.VISIBLE : android.view.View.GONE);
+    }
+
+    private void shareVpnApk() {
+        File apkFile = new File(getCacheDir(), "TetheringShareVPN.apk");
+        try (InputStream input = getAssets().open("tetheringshare-vpn.apk");
+             FileOutputStream output = new FileOutputStream(apkFile)) {
+            byte[] buffer = new byte[16384];
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                output.write(buffer, 0, read);
+            }
+        } catch (IOException extractFailed) {
+            Toast.makeText(this, R.string.vpn_apk_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        Uri apkUri = UpdateFileProvider.uriFor(this, apkFile);
+        Intent shareIntent = new Intent(Intent.ACTION_SEND)
+                .setType("application/vnd.android.package-archive")
+                .putExtra(Intent.EXTRA_STREAM, apkUri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivity(Intent.createChooser(shareIntent, getString(R.string.action_get_vpn_apk)));
     }
 
     private void showLabelProblem(LabelProblem labelProblem) {

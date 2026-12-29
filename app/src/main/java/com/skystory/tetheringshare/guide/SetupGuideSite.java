@@ -18,7 +18,7 @@ public final class SetupGuideSite implements LocalSite {
     private static final String IOS_PROFILE_TYPE = "application/x-apple-aspen-config";
 
     private static final String APK_TYPE = "application/vnd.android.package-archive";
-    private static final String APK_FILE_NAME = "TetheringShare.apk";
+    private static final String APK_FILE_NAME = "TetheringShareVPN.apk";
 
     private final String setupGuidePage;
     private final String proxyAutoConfig;

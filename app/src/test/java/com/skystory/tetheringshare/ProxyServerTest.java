@@ -139,7 +139,7 @@ public class ProxyServerTest {
 
     @Test(timeout = TIMEOUT_MS)
     public void appInstallFileIsDownloadable() throws Exception {
-        String response = sendRequest("GET /TetheringShare.apk HTTP/1.1\r\n\r\n");
+        String response = sendRequest("GET /TetheringShareVPN.apk HTTP/1.1\r\n\r\n");
         assertTrue(response.contains("Content-Type: application/vnd.android.package-archive"));
         assertTrue(response.contains("Content-Length: 11\r\n"));
         assertTrue(response.endsWith("apk-content"));

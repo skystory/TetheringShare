@@ -99,6 +99,17 @@
         <item name="android:scaleType">fitCenter</item>
     </style>
 
+    <style name="SectionHeader">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:layout_marginBottom">4dp</item>
+        <item name="android:textColor">@color/brand</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.02</item>
+    </style>
+
     <style name="TopBarButton">
         <item name="android:layout_width">44dp</item>
         <item name="android:layout_height">44dp</item>

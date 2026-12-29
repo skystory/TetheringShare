@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">테더링쉐어VPN</string>
+    <string name="channel_name">연결 상태</string>
+    <string name="notification_text">테더링쉐어의 인터넷을 받는 중</string>
+    <string name="action_start_receiving">인터넷 받기</string>
+    <string name="action_stop_receiving">받기 중지</string>
+    <string name="action_stop">받기 중지</string>
+    <string name="state_idle">아직 받고 있지 않습니다. \'인터넷 받기\'를 누르세요.</string>
+    <string name="state_searching">테더링쉐어 Wi-Fi를 찾는 중…</string>
+    <string name="state_connected">연결됨 · 이제 인터넷을 사용할 수 있습니다</string>
+    <string name="state_not_found">테더링쉐어를 찾지 못했습니다. 상대 휴대폰의 Wi-Fi에 연결됐는지 확인하세요.</string>
+    <string name="state_wifi_lost">Wi-Fi 연결이 끊겨 받기를 중지했습니다.</string>
+    <string name="state_vpn_revoked">다른 VPN이 켜졌거나 연결이 해제되어 받기를 중지했습니다.</string>
+    <string name="state_vpn_failed">연결에 실패했습니다. 다시 시도하세요.</string>
+    <string name="message_vpn_permission">인터넷을 받으려면 VPN 연결을 허용해야 합니다.</string>
+    <string name="current_wifi">연결된 Wi-Fi: %1$s</string>
+    <string name="wifi_unknown">확인 불가(위치 권한 필요)</string>
+    <string name="label_downloaded">받은 데이터</string>
+    <string name="label_uploaded">보낸 데이터</string>
+    <string name="usage_title">이 기기 사용량</string>
+</resources>

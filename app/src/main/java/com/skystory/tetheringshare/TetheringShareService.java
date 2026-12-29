@@ -192,7 +192,7 @@ public final class TetheringShareService extends Service
                 shareSettings.getPassphrase(),
                 proxyHost,
                 ShareSettings.PROXY_PORT,
-                new File(getApplicationInfo().sourceDir),
+                copyEmbeddedVpnApk(),
                 internetConnection::isAvailable);
         ProxyServer newProxyServer = new ProxyServer(
                 hotspotAddress, ShareSettings.PROXY_PORT, internetConnection,
@@ -354,6 +354,22 @@ public final class TetheringShareService extends Service
         if (newStatus.isActive()) {
             getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, buildNotification(newStatus));
         }
+    }
+
+    /** 내장된 테더링쉐어VPN 설치 파일을 캐시로 꺼내, 접속 기기에 내려줄 수 있게 한다. */
+    private File copyEmbeddedVpnApk() {
+        File apkFile = new File(getCacheDir(), "TetheringShareVPN.apk");
+        try (java.io.InputStream input = getAssets().open("tetheringshare-vpn.apk");
+             java.io.FileOutputStream output = new java.io.FileOutputStream(apkFile)) {
+            byte[] buffer = new byte[16384];
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                output.write(buffer, 0, read);
+            }
+        } catch (IOException copyFailed) {
+            throw new IllegalStateException("내장 VPN 앱을 꺼내지 못함", copyFailed);
+        }
+        return apkFile;
     }
 
     private String readSetupGuideTemplate() {
