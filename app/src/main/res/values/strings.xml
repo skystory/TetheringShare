@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="hero_label">공유 네트워크</string>
     <string name="app_name">테더링쉐어</string>
     <string name="notification_channel_name">공유 상태</string>
 
@@ -71,8 +72,10 @@
     <string name="help_reset_day">이 날짜가 되면 사용 통계가 0으로 초기화됩니다. 통신사 데이터 초기화 날짜에 맞추면 편합니다.</string>
     <string name="label_data_limit">월 데이터 한도 (GB, 비우면 없음)</string>
     <string name="help_data_limit">이번 기간 사용량이 이 한도에 닿으면 공유를 자동으로 멈춥니다.</string>
-    <string name="label_idle_stop">미사용 자동 종료 (분, 비우면 없음)</string>
-    <string name="help_idle_stop">연결된 기기가 이 시간 동안 없으면 공유를 자동으로 멈춥니다.</string>
+    <string name="label_idle_stop">미사용 공유 중지 (분, 비우면 없음)</string>
+    <string name="help_idle_stop">연결된 기기가 이 시간 동안 없으면 공유만 멈춥니다(앱은 그대로).</string>
+    <string name="label_idle_exit">미사용 자동 종료 (분, 비우면 없음)</string>
+    <string name="help_idle_exit">연결된 기기가 이 시간 동안 없으면 앱을 완전히 종료합니다.</string>
     <string name="label_speed_limit">기기당 속도 제한 (KB/s, 비우면 없음)</string>
     <string name="help_speed_limit">기기 한 대가 쓸 수 있는 최대 속도입니다.</string>
     <string name="label_whitelist">허용한 기기만 인터넷 사용</string>
@@ -91,6 +94,7 @@
     <string name="update_need_permission">설치를 허용해 주세요. 설정에서 이 앱의 \'알 수 없는 앱 설치\'를 켜면 됩니다.</string>
     <string name="status_limit_reached">데이터 한도에 도달해 공유를 중지했습니다.</string>
     <string name="status_idle_stopped">연결된 기기가 없어 공유를 자동으로 중지했습니다.</string>
+    <string name="status_idle_exited">연결된 기기가 없어 앱을 자동으로 종료했습니다.</string>
     <string name="notify_limit_warning_title">데이터 사용량 주의</string>
     <string name="notify_limit_warning_text">이번 기간 데이터 한도의 80%를 넘었습니다.</string>
     <string name="notify_limit_reached_title">데이터 한도 도달</string>
@@ -118,6 +122,13 @@
     <string name="widget_description">테더링 공유를 바로 켜고 끕니다.</string>
 
     <!-- 순서는 WifiP2pConfig.GROUP_OWNER_BAND_AUTO(0), 2GHZ(1), 5GHZ(2)와 같아야 한다. -->
+    <string name="label_theme">테마</string>
+    <string name="help_theme">시스템 설정과 상관없이 앱 화면을 밝게/어둡게 고정합니다.</string>
+    <string-array name="theme_modes">
+        <item>시스템 기본</item>
+        <item>밝게</item>
+        <item>어둡게</item>
+    </string-array>
     <string-array name="frequency_bands">
         <item>자동</item>
         <item>2.4GHz (IoT 장비 호환)</item>

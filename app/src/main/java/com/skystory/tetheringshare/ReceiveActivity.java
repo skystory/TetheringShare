@@ -1,5 +1,6 @@
 package com.skystory.tetheringshare;
 
+import android.content.Context;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.VpnService;
@@ -19,6 +20,14 @@ public final class ReceiveActivity extends Activity implements ReceiveStatus.Lis
 
     private TextView statusText;
     private Button receiveButton;
+
+    private int appliedThemeMode;
+
+    @Override
+    protected void attachBaseContext(Context baseContext) {
+        appliedThemeMode = new com.skystory.tetheringshare.settings.ShareSettings(baseContext).getThemeMode();
+        super.attachBaseContext(ThemeHelper.applyTheme(baseContext));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

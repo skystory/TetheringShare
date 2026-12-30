@@ -1,5 +1,6 @@
 package com.skystory.tetheringshare;
 
+import android.content.Context;
 import android.app.Activity;
 import android.content.Intent;
 import android.location.LocationManager;
@@ -57,11 +58,31 @@ public final class MainActivity extends Activity implements ShareStatusStore.Lis
     private TextView devicesSummaryText;
     private DeviceListAdapter deviceListAdapter;
 
+    private int appliedThemeMode;
+
+    private final AppExitSignal.Listener exitListener = this::exitApp;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (appliedThemeMode != new com.skystory.tetheringshare.settings.ShareSettings(this).getThemeMode()) {
+            recreate();
+            return;
+        }
+    }
+
+    @Override
+    protected void attachBaseContext(Context baseContext) {
+        appliedThemeMode = new com.skystory.tetheringshare.settings.ShareSettings(baseContext).getThemeMode();
+        super.attachBaseContext(ThemeHelper.applyTheme(baseContext));
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         shareSettings = new ShareSettings(this);
+        AppExitSignal.setListener(exitListener);
 
         statusText = findViewById(R.id.status_text);
         wifiNameText = findViewById(R.id.wifi_name_text);
@@ -275,6 +296,12 @@ public final class MainActivity extends Activity implements ShareStatusStore.Lis
     }
 
     /** 공유를 멈추고 앱을 완전히 닫는다. */
+    @Override
+    protected void onDestroy() {
+        AppExitSignal.clearListener(exitListener);
+        super.onDestroy();
+    }
+
     private void exitApp() {
         if (ShareStatusStore.getStatus().isActive()) {
             startForegroundService(TetheringShareService.createStopIntent(this));

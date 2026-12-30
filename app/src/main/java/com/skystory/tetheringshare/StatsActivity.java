@@ -1,5 +1,6 @@
 package com.skystory.tetheringshare;
 
+import android.content.Context;
 import android.app.Activity;
 import android.os.Bundle;
 import android.os.Handler;
@@ -35,6 +36,14 @@ public final class StatsActivity extends Activity {
     private TextView historyTitle;
     private LinearLayout historyContainer;
 
+    private int appliedThemeMode;
+
+    @Override
+    protected void attachBaseContext(Context baseContext) {
+        appliedThemeMode = new com.skystory.tetheringshare.settings.ShareSettings(baseContext).getThemeMode();
+        super.attachBaseContext(ThemeHelper.applyTheme(baseContext));
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -56,6 +65,10 @@ public final class StatsActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (appliedThemeMode != new com.skystory.tetheringshare.settings.ShareSettings(this).getThemeMode()) {
+            recreate();
+            return;
+        }
         refresh();
     }
 

@@ -1,4 +1,5 @@
 package com.skystory.tetheringshare;
+import android.os.Looper;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -288,7 +289,8 @@ public final class TetheringShareService extends Service
     /** 연결된 기기가 정해진 시간 동안 없으면 공유를 자동으로 멈춘다. */
     private void checkIdleTimeout() {
         int idleStopMinutes = shareSettings.getIdleStopMinutes();
-        if (!isSharing || idleStopMinutes <= 0) {
+        int idleExitMinutes = shareSettings.getIdleExitMinutes();
+        if (!isSharing || (idleStopMinutes <= 0 && idleExitMinutes <= 0)) {
             noDeviceSinceMs = 0;
             return;
         }
@@ -299,10 +301,27 @@ public final class TetheringShareService extends Service
         long nowMs = System.currentTimeMillis();
         if (noDeviceSinceMs == 0) {
             noDeviceSinceMs = nowMs;
-        } else if (nowMs - noDeviceSinceMs >= idleStopMinutes * 60_000L) {
+            return;
+        }
+        long idleElapsedMs = nowMs - noDeviceSinceMs;
+        // 앱 자동 종료가 먼저 도달하면 공유 중지보다 우선해 앱까지 완전히 종료한다.
+        if (idleExitMinutes > 0 && idleElapsedMs >= idleExitMinutes * 60_000L) {
+            notifyInfo(getString(R.string.app_name), getString(R.string.status_idle_exited));
+            requestAppExit();
+            return;
+        }
+        if (idleStopMinutes > 0 && idleElapsedMs >= idleStopMinutes * 60_000L) {
             notifyInfo(getString(R.string.app_name), getString(R.string.status_idle_stopped));
             finishSharing(ShareStatus.failed(getString(R.string.status_idle_stopped)));
         }
+    }
+
+    /** 공유를 멈추고 앱(액티비티+프로세스)까지 완전히 종료한다. */
+    private void requestAppExit() {
+        // 공유를 멈추고(서비스 종료), 떠 있는 화면이 있으면 작업 목록에서도 제거하도록 알린다.
+        // START_STICKY 재시작으로 공유가 되살아나는 것을 막기 위해 프로세스 강제 종료는 하지 않는다.
+        finishSharing(ShareStatus.failed(getString(R.string.status_idle_exited)));
+        AppExitSignal.requestExit();
     }
 
     /** 공유 알림과 별개로, 사용자가 알아야 할 일을 한 번 알린다. */

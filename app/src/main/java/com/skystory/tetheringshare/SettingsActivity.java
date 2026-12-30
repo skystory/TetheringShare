@@ -1,5 +1,6 @@
 package com.skystory.tetheringshare;
 
+import android.content.Context;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
@@ -36,13 +37,23 @@ public final class SettingsActivity extends Activity {
     private TextView networkLabelWarning;
     private EditText passphraseInput;
     private Spinner frequencyBandSpinner;
+    private Spinner themeModeSpinner;
     private CheckBox cellularOnlyCheckBox;
     private CheckBox autoStartCheckBox;
     private EditText resetDayInput;
     private EditText dataLimitInput;
     private EditText idleMinutesInput;
+    private EditText idleExitInput;
     private EditText speedLimitInput;
     private CheckBox whitelistCheckBox;
+
+    private int appliedThemeMode;
+
+    @Override
+    protected void attachBaseContext(Context baseContext) {
+        appliedThemeMode = new com.skystory.tetheringshare.settings.ShareSettings(baseContext).getThemeMode();
+        super.attachBaseContext(ThemeHelper.applyTheme(baseContext));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,11 +67,13 @@ public final class SettingsActivity extends Activity {
         networkLabelWarning = findViewById(R.id.network_label_warning);
         passphraseInput = findViewById(R.id.passphrase_input);
         frequencyBandSpinner = findViewById(R.id.frequency_band_spinner);
+        themeModeSpinner = findViewById(R.id.theme_mode_spinner);
         cellularOnlyCheckBox = findViewById(R.id.cellular_only_checkbox);
         autoStartCheckBox = findViewById(R.id.auto_start_checkbox);
         resetDayInput = findViewById(R.id.reset_day_input);
         dataLimitInput = findViewById(R.id.data_limit_input);
         idleMinutesInput = findViewById(R.id.idle_minutes_input);
+        idleExitInput = findViewById(R.id.idle_exit_input);
         speedLimitInput = findViewById(R.id.speed_limit_input);
         whitelistCheckBox = findViewById(R.id.whitelist_checkbox);
 
@@ -68,11 +81,13 @@ public final class SettingsActivity extends Activity {
         networkLabelInput.setFilters(new InputFilter[]{new NetworkLabelFilter(this::showLabelProblem)});
         passphraseInput.setText(shareSettings.getPassphrase());
         frequencyBandSpinner.setSelection(shareSettings.getFrequencyBand());
+        themeModeSpinner.setSelection(shareSettings.getThemeMode());
         cellularOnlyCheckBox.setChecked(shareSettings.isCellularOnly());
         autoStartCheckBox.setChecked(shareSettings.isAutoStartEnabled());
         resetDayInput.setText(String.valueOf(usageStats.getResetDay()));
         dataLimitInput.setText(formatGigabytes(usageStats.getDataLimitBytes()));
         idleMinutesInput.setText(formatZeroAsBlank(shareSettings.getIdleStopMinutes()));
+        idleExitInput.setText(formatZeroAsBlank(shareSettings.getIdleExitMinutes()));
         speedLimitInput.setText(formatZeroAsBlank(shareSettings.getSpeedLimitKbps()));
         whitelistCheckBox.setChecked(deviceAccessStore.isWhitelistEnabled());
 
@@ -101,10 +116,11 @@ public final class SettingsActivity extends Activity {
 
         shareSettings.save(networkLabel, passphrase, frequencyBandSpinner.getSelectedItemPosition(),
                 cellularOnlyCheckBox.isChecked(), autoStartCheckBox.isChecked(),
-                parseInt(idleMinutesInput, 0), parseInt(speedLimitInput, 0));
+                parseInt(idleMinutesInput, 0), parseInt(idleExitInput, 0), parseInt(speedLimitInput, 0));
         usageStats.setResetDay(resetDay);
         usageStats.setDataLimitBytes(parseDataLimitBytes());
         deviceAccessStore.setWhitelistEnabled(whitelistCheckBox.isChecked());
+        shareSettings.saveThemeMode(themeModeSpinner.getSelectedItemPosition());
 
         int savedMessage = ShareStatusStoreActive()
                 ? R.string.settings_saved_next_time

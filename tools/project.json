@@ -1,0 +1,52 @@
+{
+  "name": "TetheringShare",
+  "displayName": "테더링쉐어(TetheringShare)",
+  "repository": "skystory/TetheringShare",
+  "version": {
+    "files": [
+      {
+        "path": "app/build.gradle",
+        "namePattern": "versionName\\s+'([^']+)'",
+        "codePattern": "versionCode\\s+(\\d+)"
+      }
+    ],
+    "previousPaths": [],
+    "format": "^\\d+\\.\\d+(\\.\\d+)?$",
+    "example": "1.10",
+    "codeRule": "increment"
+  },
+  "build": {
+    "type": "gradle",
+    "signingKeys": [],
+    "sourcePaths": [
+      "app",
+      "vpnclient",
+      "gradle",
+      "build.gradle",
+      "settings.gradle",
+      "gradle.properties"
+    ],
+    "testTasks": [
+      ":app:testDebugUnitTest"
+    ],
+    "tasks": [
+      ":app:assembleDebug"
+    ],
+    "output": "app/build/outputs/apk/debug/app-debug.apk"
+  },
+  "release": {
+    "tag": "v{versionCode}",
+    "title": "테더링쉐어 v{version}",
+    "files": [
+      {
+        "name": "TetheringShare-{version}.apk",
+        "asset": "TetheringShare.apk",
+        "description": "휴대폰 설치 파일. 받는 기기용 테더링쉐어VPN 도 안에 들어 있습니다"
+      }
+    ],
+    "footer": ""
+  },
+  "git": {
+    "allowedFiles": []
+  }
+}

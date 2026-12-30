@@ -70,22 +70,28 @@
                 <TextView style="@style/BodyText" android:layout_marginTop="0dp" android:text="@string/settings_help" />
 
                 <TextView style="@style/BodyText" android:labelFor="@+id/network_label_input" android:text="@string/label_network" />
-                <EditText android:id="@+id/network_label_input" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:importantForAutofill="no" android:inputType="textNoSuggestions" android:minHeight="48dp" android:textColor="@color/text_primary" />
+                <EditText android:id="@+id/network_label_input" style="@style/InputField"
+                    android:inputType="textNoSuggestions" />
                 <TextView android:id="@+id/network_label_warning" style="@style/BodyText" android:layout_marginTop="0dp"
                     android:accessibilityLiveRegion="assertive" android:textColor="@color/warning" android:visibility="gone" />
 
                 <TextView style="@style/BodyText" android:labelFor="@+id/passphrase_input" android:text="@string/label_passphrase" />
-                <EditText android:id="@+id/passphrase_input" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:importantForAutofill="no" android:inputType="textVisiblePassword" android:minHeight="48dp" android:textColor="@color/text_primary" />
+                <EditText android:id="@+id/passphrase_input" style="@style/InputField"
+                    android:inputType="textVisiblePassword" />
 
                 <TextView style="@style/BodyText" android:labelFor="@+id/frequency_band_spinner" android:text="@string/label_frequency_band" />
-                <Spinner android:id="@+id/frequency_band_spinner" android:layout_width="match_parent" android:layout_height="48dp" android:entries="@array/frequency_bands" />
+                <Spinner android:id="@+id/frequency_band_spinner" android:layout_width="match_parent" android:layout_height="wrap_content" android:entries="@array/frequency_bands"
+                    android:background="@drawable/input_field" android:minHeight="50dp" android:paddingStart="10dp" android:paddingEnd="10dp" />
             </LinearLayout>
 
             <!-- ── 공유 동작 ── -->
             <LinearLayout android:id="@+id/panel_behavior"
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+
+                <TextView style="@style/BodyText" android:layout_marginTop="0dp" android:labelFor="@+id/theme_mode_spinner" android:text="@string/label_theme" />
+                <Spinner android:id="@+id/theme_mode_spinner" android:layout_width="match_parent" android:layout_height="wrap_content" android:entries="@array/theme_modes"
+                    android:background="@drawable/input_field" android:minHeight="50dp" android:paddingStart="10dp" android:paddingEnd="10dp" />
+                <TextView style="@style/BodyText" android:layout_marginTop="0dp" android:text="@string/help_theme" />
 
                 <CheckBox android:id="@+id/cellular_only_checkbox" android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:minHeight="48dp" android:text="@string/label_cellular_only" android:textColor="@color/text_primary" android:textSize="16sp" />
@@ -96,9 +102,14 @@
                 <TextView style="@style/BodyText" android:layout_marginTop="0dp" android:text="@string/help_auto_start" />
 
                 <TextView style="@style/BodyText" android:layout_marginTop="12dp" android:labelFor="@+id/idle_minutes_input" android:text="@string/label_idle_stop" />
-                <EditText android:id="@+id/idle_minutes_input" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:importantForAutofill="no" android:inputType="number" android:minHeight="48dp" android:textColor="@color/text_primary" />
+                <EditText android:id="@+id/idle_minutes_input" style="@style/InputField"
+                    android:inputType="number" />
                 <TextView style="@style/BodyText" android:layout_marginTop="0dp" android:text="@string/help_idle_stop" />
+
+                <TextView style="@style/BodyText" android:layout_marginTop="12dp" android:labelFor="@+id/idle_exit_input" android:text="@string/label_idle_exit" />
+                <EditText android:id="@+id/idle_exit_input" style="@style/InputField"
+                    android:inputType="number" />
+                <TextView style="@style/BodyText" android:layout_marginTop="0dp" android:text="@string/help_idle_exit" />
             </LinearLayout>
 
             <!-- ── 데이터 관리 ── -->
@@ -106,13 +117,14 @@
                 android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
 
                 <TextView style="@style/BodyText" android:layout_marginTop="0dp" android:labelFor="@+id/data_limit_input" android:text="@string/label_data_limit" />
-                <EditText android:id="@+id/data_limit_input" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:importantForAutofill="no" android:inputType="numberDecimal" android:minHeight="48dp" android:textColor="@color/text_primary" />
+                <EditText android:id="@+id/data_limit_input" style="@style/InputField"
+                    android:inputType="numberDecimal" />
                 <TextView style="@style/BodyText" android:layout_marginTop="0dp" android:text="@string/help_data_limit" />
 
                 <TextView style="@style/BodyText" android:layout_marginTop="12dp" android:labelFor="@+id/reset_day_input" android:text="@string/label_reset_day" />
-                <EditText android:id="@+id/reset_day_input" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:importantForAutofill="no" android:inputType="number" android:maxLength="2" android:minHeight="48dp" android:textColor="@color/text_primary" />
+                <EditText android:id="@+id/reset_day_input" style="@style/InputField"
+                    android:inputType="number"
+                    android:maxLength="2" />
                 <TextView style="@style/BodyText" android:layout_marginTop="0dp" android:text="@string/help_reset_day" />
             </LinearLayout>
 
@@ -125,8 +137,8 @@
                 <TextView style="@style/BodyText" android:layout_marginTop="0dp" android:text="@string/help_whitelist" />
 
                 <TextView style="@style/BodyText" android:layout_marginTop="12dp" android:labelFor="@+id/speed_limit_input" android:text="@string/label_speed_limit" />
-                <EditText android:id="@+id/speed_limit_input" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:importantForAutofill="no" android:inputType="number" android:minHeight="48dp" android:textColor="@color/text_primary" />
+                <EditText android:id="@+id/speed_limit_input" style="@style/InputField"
+                    android:inputType="number" />
                 <TextView style="@style/BodyText" android:layout_marginTop="0dp" android:text="@string/help_speed_limit" />
             </LinearLayout>
 

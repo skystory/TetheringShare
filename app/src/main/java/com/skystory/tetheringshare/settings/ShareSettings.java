@@ -36,6 +36,8 @@ public final class ShareSettings {
     private static final String KEY_AUTO_START = "auto_start";
     private static final String KEY_IDLE_STOP_MINUTES = "idle_stop_minutes";
     private static final String KEY_SPEED_LIMIT_KBPS = "speed_limit_kbps";
+    private static final String KEY_THEME_MODE = "theme_mode";
+    private static final String KEY_IDLE_EXIT_MINUTES = "idle_exit_minutes";
     private static final String DEFAULT_NETWORK_LABEL = "TetheringShare";
 
     private final SharedPreferences preferences;
@@ -80,12 +82,25 @@ public final class ShareSettings {
     }
 
     /** 기기 한 대당 최대 속도(KB/s). 0이면 제한 없음. */
+    public int getIdleExitMinutes() {
+        return preferences.getInt(KEY_IDLE_EXIT_MINUTES, 0);
+    }
+
     public int getSpeedLimitKbps() {
         return preferences.getInt(KEY_SPEED_LIMIT_KBPS, 0);
     }
 
+    public int getThemeMode() {
+        return preferences.getInt(KEY_THEME_MODE, 0);
+    }
+
+    public void saveThemeMode(int themeMode) {
+        preferences.edit().putInt(KEY_THEME_MODE, themeMode).apply();
+    }
+
     public void save(String networkLabel, String passphrase, int frequencyBand,
-                     boolean cellularOnly, boolean autoStart, int idleStopMinutes, int speedLimitKbps) {
+                     boolean cellularOnly, boolean autoStart, int idleStopMinutes,
+                     int idleExitMinutes, int speedLimitKbps) {
         preferences.edit()
                 .putString(KEY_NETWORK_LABEL, networkLabel)
                 .putString(KEY_PASSPHRASE, passphrase)
@@ -93,6 +108,7 @@ public final class ShareSettings {
                 .putBoolean(KEY_CELLULAR_ONLY, cellularOnly)
                 .putBoolean(KEY_AUTO_START, autoStart)
                 .putInt(KEY_IDLE_STOP_MINUTES, idleStopMinutes)
+                .putInt(KEY_IDLE_EXIT_MINUTES, idleExitMinutes)
                 .putInt(KEY_SPEED_LIMIT_KBPS, speedLimitKbps)
                 .apply();
     }
