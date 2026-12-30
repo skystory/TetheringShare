@@ -17,7 +17,7 @@
   },
   "build": {
     "type": "gradle",
-    "signingKeys": [],
+    "signingKeys": ["keystore/tetheringshare-release.jks"],
     "sourcePaths": [
       "app",
       "vpnclient",

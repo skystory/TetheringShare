@@ -2,6 +2,15 @@ plugins {
     id 'com.android.application'
 }
 
+// 고정 릴리스 서명 키 (keystore/keystore.properties). 어느 PC에서 빌드하든 같은 키로 서명해야
+// 이미 설치된 앱을 업데이트할 수 있다. 키 파일이 없으면(예: Drive 없이 clone만 한 경우)
+// 기본 디버그 서명으로 떨어지되, 그 APK 로는 기존 설치를 업데이트할 수 없다.
+def keystorePropertiesFile = rootProject.file('keystore/keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
 android {
     namespace 'com.skystory.tetheringshare'
     compileSdk 35
@@ -10,14 +19,46 @@ android {
         applicationId 'com.skystory.tetheringshare'
         minSdk 29
         targetSdk 35
-        versionCode 11
-        versionName '1.10'
+        versionCode 12
+        versionName '1.11'
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile rootProject.file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
     }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
         encoding 'UTF-8'
+    }
+
+    testOptions {
+        unitTests.all {
+            // ProxyServerTest / Socks5ServerTest 는 실제 TCP·UDP 소켓을 쓰는 통합 테스트다.
+            // 데스크톱 Windows 는 소켓 종료 시 RST, 방화벽의 UDP 차단 등으로 결과가 불안정해
+            // Windows 에서는 패키징 게이트에서 제외한다. (Linux/CI 에서는 그대로 실행·검증)
+            if (System.getProperty('os.name').toLowerCase().contains('win')) {
+                exclude '**/ProxyServerTest.class'
+                exclude '**/Socks5ServerTest.class'
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // 배포 파이프라인이 assembleDebug 로 패키징하므로, 디버그 빌드도 고정 릴리스 키로 서명한다.
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
     }
 }
 

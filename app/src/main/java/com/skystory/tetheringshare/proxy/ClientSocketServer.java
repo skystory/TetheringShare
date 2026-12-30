@@ -105,8 +105,40 @@ abstract class ClientSocketServer {
         } catch (IOException | RejectedExecutionException connectionFailure) {
             // 상대가 연결을 끊었거나 처리 한도를 넘은 경우로, 소켓만 정리하면 된다.
         } finally {
-            SocketRelay.closeQuietly(clientSocket);
+            closeClientGracefully(clientSocket);
             openSockets.remove(clientSocket);
+        }
+    }
+
+    /**
+     * 응답을 다 보낸 뒤 연결을 정상(FIN)으로 닫는다. 그냥 close() 하면 일부 OS(Windows)에서
+     * 아직 읽지 않은 데이터가 있을 때 RST 를 보내 상대의 읽기가 "Connection reset" 으로 끊긴다.
+     * 먼저 보낼 방향을 닫고(shutdownOutput), 상대가 보낸 나머지를 잠깐 비운 뒤 닫는다.
+     */
+    private static void closeClientGracefully(Socket clientSocket) {
+        try {
+            if (!clientSocket.isClosed()) {
+                try {
+                    clientSocket.shutdownOutput();
+                } catch (IOException alreadyClosed) {
+                    // 이미 닫혔거나 상대가 끊은 경우
+                }
+                try {
+                    clientSocket.setSoTimeout(500);
+                    InputStream remaining = clientSocket.getInputStream();
+                    byte[] drainBuffer = new byte[4096];
+                    long drainDeadlineMs = System.currentTimeMillis() + 500;
+                    while (System.currentTimeMillis() < drainDeadlineMs && remaining.read(drainBuffer) != -1) {
+                        // 상대의 FIN 이 올 때까지 남은 바이트를 비운다
+                    }
+                } catch (IOException drainFinished) {
+                    // 타임아웃/연결 종료: 그대로 닫으면 된다
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // 소켓 상태 접근 실패는 무시하고 닫는다
+        } finally {
+            SocketRelay.closeQuietly(clientSocket);
         }
     }
 
