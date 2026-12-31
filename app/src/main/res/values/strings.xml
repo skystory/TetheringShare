@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="version_format">테더링쉐어 v%1$s (빌드 %2$d)</string>
     <string name="hero_label">공유 네트워크</string>
     <string name="app_name">테더링쉐어</string>
     <string name="notification_channel_name">공유 상태</string>

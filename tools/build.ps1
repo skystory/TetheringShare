@@ -39,12 +39,21 @@ function Find-JavaHome {
     # 후보: 1) 지정한 JAVA_HOME  2) 흔한 JDK 설치 위치  3) Android Studio 번들 JBR(마지막)
     $javaHomeCandidates = @()
     if ($env:JAVA_HOME) { $javaHomeCandidates += $env:JAVA_HOME }
-    foreach ($searchRoot in @(
-            "C:\Program Files\Eclipse Adoptium",
-            "C:\Program Files\Java",
-            "C:\Program Files\Microsoft",
-            "C:\Program Files\Zulu",
-            "C:\Program Files\Android\Android Studio\jbr")) {
+    $searchRoots = @(
+        $env:JDK_HOME,
+        "$env:ProgramFiles\Eclipse Adoptium",
+        "$env:ProgramFiles\Java",
+        "$env:ProgramFiles\Microsoft",
+        "$env:ProgramFiles\Zulu",
+        "$env:ProgramFiles\BellSoft",
+        "$env:ProgramFiles\Amazon Corretto",
+        "${env:ProgramFiles(x86)}\Eclipse Adoptium",
+        "$env:LOCALAPPDATA\Programs\Eclipse Adoptium",
+        "$env:USERPROFILE\.jdks",
+        "$env:ProgramFiles\Android\Android Studio\jbr"
+    )
+    foreach ($searchRoot in $searchRoots) {
+        if (-not $searchRoot) { continue }
         if (-not (Test-Path -LiteralPath $searchRoot)) { continue }
         if (Test-Path -LiteralPath (Join-Path $searchRoot "release")) { $javaHomeCandidates += $searchRoot }
         $javaHomeCandidates += (Get-ChildItem -LiteralPath $searchRoot -Directory -ErrorAction SilentlyContinue |
@@ -65,7 +74,7 @@ function Find-JavaHome {
     if ($selectedJavaHome) { return $selectedJavaHome }
 
     # 호환되는 JDK 가 없을 때: JBR 버전이 너무 높아서인지까지 알려 준다
-    $bundledJbrVersion = Get-JavaMajorVersion "C:\Program Files\Android\Android Studio\jbr"
+    $bundledJbrVersion = Get-JavaMajorVersion "$env:ProgramFiles\Android\Android Studio\jbr"
     $versionHint = if ($bundledJbrVersion -and $bundledJbrVersion -gt $MaximumJavaVersion) {
         "Android Studio 번들 JDK 는 Java $bundledJbrVersion 라 Gradle 8.9 가 쓰지 못합니다.`n  "
     } else { "" }

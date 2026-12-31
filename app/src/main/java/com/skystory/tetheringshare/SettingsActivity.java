@@ -3,6 +3,8 @@ package com.skystory.tetheringshare;
 import android.content.Context;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputFilter;
@@ -95,6 +97,7 @@ public final class SettingsActivity extends Activity {
         findViewById(R.id.back_button).setOnClickListener(clickedView -> finish());
         findViewById(R.id.vpn_apk_button).setOnClickListener(clickedView -> shareVpnApk());
         setUpTabs();
+        showAppVersion();
     }
 
     private void saveAndClose() {
@@ -172,6 +175,16 @@ public final class SettingsActivity extends Activity {
     }
 
     /** 내장된 테더링쉐어VPN 설치 파일을 꺼내 공유(보내기/저장/설치)할 수 있게 한다. */
+    private void showAppVersion() {
+        TextView versionText = findViewById(R.id.version_text);
+        try {
+            PackageInfo packageInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+            versionText.setText(getString(R.string.version_format, packageInfo.versionName, packageInfo.versionCode));
+        } catch (PackageManager.NameNotFoundException unexpected) {
+            versionText.setText("");
+        }
+    }
+
     private void setUpTabs() {
         int[] tabIds = {R.id.settings_tab_wifi, R.id.settings_tab_behavior,
                 R.id.settings_tab_data, R.id.settings_tab_security, R.id.settings_tab_vpn};
