@@ -15,12 +15,18 @@ android {
     namespace 'com.skystory.tetheringshare'
     compileSdk 35
 
+    // 내장한 VPN APK(assets/tetheringshare-vpn.apk)는 이미 압축된 zip 이라
+    // 에셋 재압축 단계(compressDebugAssets)에서 실패한다. .apk 는 압축하지 않고 저장한다.
+    androidResources {
+        noCompress 'apk'
+    }
+
     defaultConfig {
         applicationId 'com.skystory.tetheringshare'
         minSdk 29
         targetSdk 35
-        versionCode 12
-        versionName '1.11'
+        versionCode 13
+        versionName '1.12'
     }
 
     signingConfigs {

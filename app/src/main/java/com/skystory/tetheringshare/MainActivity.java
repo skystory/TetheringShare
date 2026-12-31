@@ -105,6 +105,8 @@ public final class MainActivity extends Activity implements ShareStatusStore.Lis
                 startActivity(new Intent(this, SettingsActivity.class)));
         findViewById(R.id.stats_top_button).setOnClickListener(clickedView ->
                 startActivity(new Intent(this, StatsActivity.class)));
+        findViewById(R.id.receive_top_button).setOnClickListener(clickedView ->
+                startActivity(new Intent(this, ReceiveActivity.class)));
         findViewById(R.id.exit_button).setOnClickListener(clickedView -> exitApp());
         findViewById(R.id.preview_guide_button).setOnClickListener(clickedView -> openGuidePage());
 
