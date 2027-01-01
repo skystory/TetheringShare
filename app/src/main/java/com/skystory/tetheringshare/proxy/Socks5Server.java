@@ -11,6 +11,7 @@ import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 
 /**
  * SOCKS5 프록시. TCP(CONNECT)와 UDP(ASSOCIATE)를 모두 중계해,
@@ -34,6 +35,9 @@ public final class Socks5Server extends ClientSocketServer {
 
     private static final int CONTROL_TIMEOUT_MS = 60_000;
     private static final int UDP_BUFFER_BYTES = 64 * 1024;
+    /** 상대가 말없이 사라진 경우를 위한 한도. 통신 중이면 끊지 않는다. */
+    private static final long UDP_IDLE_LIMIT_MS = 3 * 60_000L;
+    private static final int UDP_SEND_FAILURE_LIMIT = 5;
 
     private final InetAddress listenAddress;
     private final UpstreamConnector upstreamConnector;
@@ -70,7 +74,7 @@ public final class Socks5Server extends ClientSocketServer {
         ConnectedDevice connectedDevice =
                 connectedDevices.findOrAdd(clientSocket.getInetAddress().getHostAddress());
         connectedDevice.recordRequest(true, null, null);
-        if (!deviceAccessStore.isAllowed(connectedDevice.getName())) {
+        if (!deviceAccessStore.isAllowed(connectedDevice.getAccessKey())) {
             sendReply(clientOutput, REPLY_NOT_ALLOWED);
             return;
         }
@@ -127,19 +131,32 @@ public final class Socks5Server extends ClientSocketServer {
 
         sendUdpAssociateReply(clientOutput, clientUdpSocket.getLocalPort());
 
-        UdpRelay udpRelay = new UdpRelay(clientUdpSocket, internetUdpSocket, connectedDevice);
+        UdpRelay udpRelay = new UdpRelay(
+                clientSocket, clientUdpSocket, internetUdpSocket, connectedDevice);
         Thread fromClientThread = new Thread(udpRelay::pumpClientToInternet, "socks-udp-out");
         Thread fromInternetThread = new Thread(udpRelay::pumpInternetToClient, "socks-udp-in");
         fromClientThread.start();
         fromInternetThread.start();
         try {
-            // 제어 연결이 열려 있는 동안 UDP 중계를 유지한다.
-            while (controlInput.read() != -1) {
-                // 제어 연결로는 보통 데이터가 오지 않는다.
-            }
+            waitUntilControlCloses(controlInput, udpRelay);
         } finally {
             clientUdpSocket.close();
             internetUdpSocket.close();
+        }
+    }
+
+    /** 제어 연결이 열려 있는 동안 기다린다. 제어 연결로는 데이터가 오지 않으므로 읽기 시간 초과는 정상이다. */
+    private static void waitUntilControlCloses(InputStream controlInput, UdpRelay udpRelay) throws IOException {
+        while (true) {
+            try {
+                if (controlInput.read() == -1) {
+                    return;
+                }
+            } catch (SocketTimeoutException stillOpen) {
+                if (udpRelay.isIdleTooLong()) {
+                    return;
+                }
+            }
         }
     }
 
@@ -147,25 +164,44 @@ public final class Socks5Server extends ClientSocketServer {
     private final class UdpRelay {
         private final DatagramSocket clientUdpSocket;
         private final DatagramSocket internetUdpSocket;
+        private final Socket controlSocket;
+        private final InetAddress clientAddress;
         private final ConnectedDevice connectedDevice;
         private volatile InetSocketAddress clientEndpoint;
+        private volatile long lastTransferAtMs = System.currentTimeMillis();
+        private int consecutiveSendFailures;
 
-        UdpRelay(DatagramSocket clientUdpSocket, DatagramSocket internetUdpSocket, ConnectedDevice connectedDevice) {
+        UdpRelay(Socket controlSocket, DatagramSocket clientUdpSocket, DatagramSocket internetUdpSocket,
+                 ConnectedDevice connectedDevice) {
+            this.controlSocket = controlSocket;
             this.clientUdpSocket = clientUdpSocket;
             this.internetUdpSocket = internetUdpSocket;
+            this.clientAddress = controlSocket.getInetAddress();
             this.connectedDevice = connectedDevice;
+        }
+
+        boolean isIdleTooLong() {
+            return System.currentTimeMillis() - lastTransferAtMs > UDP_IDLE_LIMIT_MS;
         }
 
         void pumpClientToInternet() {
             byte[] buffer = new byte[UDP_BUFFER_BYTES];
             while (!clientUdpSocket.isClosed()) {
+                DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
                 try {
-                    DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
                     clientUdpSocket.receive(packet);
-                    clientEndpoint = new InetSocketAddress(packet.getAddress(), packet.getPort());
-                    forwardToInternet(packet);
                 } catch (IOException closed) {
                     return;
+                }
+                // 중계를 요청한 기기가 보낸 것만 받는다.
+                if (!packet.getAddress().equals(clientAddress)) {
+                    continue;
+                }
+                clientEndpoint = new InetSocketAddress(packet.getAddress(), packet.getPort());
+                try {
+                    forwardToInternet(packet);
+                } catch (IOException | RuntimeException undeliverable) {
+                    // 주소를 못 찾거나 형식이 틀린 데이터그램 하나 때문에 중계를 멈추지 않는다.
                 }
             }
         }
@@ -196,23 +232,42 @@ public final class Socks5Server extends ClientSocketServer {
             }
             int targetPort = ((data[offset] & 0xFF) << 8) | (data[offset + 1] & 0xFF);
             offset += 2;
+            if (offset > length) {
+                return; // 헤더가 잘린 패킷이다.
+            }
             if (targetAddress == null || isInternalAddress(targetAddress)) {
                 return;
             }
             int payloadLength = length - offset;
-            internetUdpSocket.send(new DatagramPacket(data, offset, payloadLength, targetAddress, targetPort));
+            limitSpeed(payloadLength);
+            try {
+                internetUdpSocket.send(new DatagramPacket(data, offset, payloadLength, targetAddress, targetPort));
+                consecutiveSendFailures = 0;
+            } catch (IOException sendFailure) {
+                // 모바일 데이터가 바뀌면 이전 소켓은 계속 실패한다. 끝내면 상대가 새 중계를 연다.
+                if (++consecutiveSendFailures >= UDP_SEND_FAILURE_LIMIT) {
+                    endRelay();
+                }
+                return;
+            }
+            lastTransferAtMs = System.currentTimeMillis();
             connectedDevice.trafficCounter.addUploaded(payloadLength);
         }
 
         void pumpInternetToClient() {
             byte[] buffer = new byte[UDP_BUFFER_BYTES];
             while (!internetUdpSocket.isClosed()) {
+                DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
                 try {
-                    DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
                     internetUdpSocket.receive(packet);
-                    forwardToClient(packet);
                 } catch (IOException closed) {
+                    endRelay();
                     return;
+                }
+                try {
+                    forwardToClient(packet);
+                } catch (IOException undeliverable) {
+                    // 상대에게 보내지 못한 데이터그램은 버린다.
                 }
             }
         }
@@ -237,8 +292,21 @@ public final class Socks5Server extends ClientSocketServer {
             wrapped[portIndex + 1] = (byte) packet.getPort();
             System.arraycopy(packet.getData(), 0, wrapped, headerLength, packet.getLength());
 
+            limitSpeed(packet.getLength());
             clientUdpSocket.send(new DatagramPacket(wrapped, wrapped.length, endpoint));
+            lastTransferAtMs = System.currentTimeMillis();
             connectedDevice.trafficCounter.addDownloaded(packet.getLength());
+        }
+
+        private void endRelay() {
+            SocketRelay.closeQuietly(controlSocket);
+        }
+
+        private void limitSpeed(int byteCount) {
+            RateLimiter rateLimiter = connectedDevice.getRateLimiter();
+            if (rateLimiter != null) {
+                rateLimiter.acquire(byteCount);
+            }
         }
 
         private InetAddress firstPublicAddress(String domain) throws IOException {

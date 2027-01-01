@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="action_stopping">중지하는 중…</string>
+    <string name="receive_stopping">연결을 끊는 중…</string>
     <string name="version_format">테더링쉐어 v%1$s (빌드 %2$d)</string>
     <string name="hero_label">공유 네트워크</string>
     <string name="app_name">테더링쉐어</string>
@@ -31,19 +33,18 @@
     <string name="action_preview_guide">안내 페이지 미리보기</string>
 
     <string name="receive_title">다른 휴대폰의 인터넷 받기</string>
-    <string name="receive_help">먼저 상대 휴대폰의 테더링쉐어 Wi-Fi에 연결한 뒤 \'인터넷 받기\'를 누르세요. 프록시는 자동으로 설정됩니다.</string>
+    <string name="receive_help">먼저 상대 휴대폰의 테더링쉐어 Wi-Fi에 연결한 뒤 \'인터넷 받기\'를 누르세요. 게임·메신저를 포함한 모든 앱이 인터넷을 씁니다.</string>
     <string name="receive_idle">아직 받고 있지 않습니다.</string>
     <string name="action_start_receiving">인터넷 받기</string>
     <string name="action_stop_receiving">받기 중지</string>
     <string name="receive_channel_name">받기 상태</string>
-    <string name="receive_notification">다른 휴대폰의 인터넷을 받는 중</string>
     <string name="receive_searching">테더링쉐어 Wi-Fi를 찾는 중</string>
-    <string name="receive_connected">연결됨 · 이제 인터넷을 사용할 수 있습니다</string>
+    <string name="receive_connected">연결됨 · 모든 앱이 인터넷을 사용할 수 있습니다</string>
     <string name="receive_wifi_not_found">테더링쉐어를 찾지 못했습니다. 상대 휴대폰의 Wi-Fi에 연결됐는지 확인하세요.</string>
-    <string name="receive_wifi_lost">Wi-Fi 연결이 끊겨 받기를 중지했습니다.</string>
+    <string name="receive_wifi_lost">다시 연결하지 못해 받기를 중지했습니다.</string>
     <string name="receive_vpn_revoked">다른 VPN이 켜졌거나 연결이 해제되어 받기를 중지했습니다.</string>
-    <string name="receive_vpn_failed">자동 설정을 적용하지 못했습니다. 다시 시도하세요.</string>
-    <string name="message_vpn_permission_needed">프록시를 자동으로 설정하려면 연결 요청을 허용해야 합니다.</string>
+    <string name="receive_vpn_failed">연결을 시작하지 못했습니다. 다시 시도하세요.</string>
+    <string name="message_vpn_permission_needed">인터넷을 받으려면 연결 요청을 허용해야 합니다.</string>
 
     <string name="settings_title">설정</string>
     <string name="section_wifi">공유 Wi-Fi</string>
@@ -135,4 +136,13 @@
         <item>2.4GHz (IoT 장비 호환)</item>
         <item>5GHz (빠름)</item>
     </string-array>
+    <string name="receive_no_internet">연결됨 · 공유하는 휴대폰에 인터넷이 없습니다</string>
+    <string name="receive_waiting_approval">공유하는 휴대폰의 기기 목록에서 이 기기를 허용해 주세요</string>
+    <string name="receive_reconnecting">연결이 끊겨 다시 연결하는 중…</string>
+    <string name="tile_running">기기 %1$d대</string>
+    <string name="tile_starting">켜는 중</string>
+    <string name="battery_title">화면이 꺼져도 끊기지 않게</string>
+    <string name="battery_message">배터리 최적화 대상이면 화면이 꺼졌을 때 공유가 멈출 수 있습니다. 다음 화면에서 \'허용\'을 누르면 계속 유지됩니다.</string>
+    <string name="battery_allow">계속</string>
+    <string name="battery_later">안 함</string>
 </resources>

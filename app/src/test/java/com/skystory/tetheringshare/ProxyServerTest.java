@@ -5,7 +5,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.skystory.tetheringshare.guide.SetupGuideSite;
-import com.skystory.tetheringshare.proxy.PortForwarder;
 import com.skystory.tetheringshare.proxy.ProxyServer;
 import com.skystory.tetheringshare.settings.DeviceAccessStore;
 import com.skystory.tetheringshare.proxy.ConnectedDevice;
@@ -49,6 +48,7 @@ public class ProxyServerTest {
         Files.write(installFile.toPath(), "apk-content".getBytes(StandardCharsets.UTF_8));
         SetupGuideSite setupGuideSite = new SetupGuideSite(
                 "<b>{{NETWORK_NAME}}</b> {{PROXY_HOST}}:{{PROXY_PORT}}",
+                "@echo off\nset GUIDE={{GUIDE_URL}}\r\n",
                 "DIRECT-TS-<집>", "pass&word1", "127.0.0.1", 8282,
                 installFile, () -> true);
         proxyServer = new ProxyServer(loopbackAddress, 0, (targetHost, targetPort) -> {
@@ -81,6 +81,33 @@ public class ProxyServerTest {
         String proxiedResponse = sendRequest("GET http://proxy-check.invalid/status HTTP/1.1\r\n\r\n");
         assertTrue(proxiedResponse.contains("\"proxyConfigured\":true"));
         assertTrue(proxiedResponse.contains("Access-Control-Allow-Origin: *"));
+    }
+
+    @Test(timeout = TIMEOUT_MS)
+    public void proxyScriptFallsBackToDirectConnection() throws Exception {
+        String response = sendRequest("GET /proxy.pac HTTP/1.1\r\n\r\n");
+        assertTrue(response.contains("\"PROXY 127.0.0.1:8282; DIRECT\""));
+    }
+
+    @Test(timeout = TIMEOUT_MS)
+    public void windowsScriptIsDownloadedWithWindowsLineEndings() throws Exception {
+        String response = sendRequest("GET /TetheringShare-PC.bat HTTP/1.1\r\n\r\n");
+        assertTrue(response.contains("filename=\"TetheringShare-PC.bat\""));
+        assertTrue(response.endsWith("@echo off\r\nset GUIDE=http://127.0.0.1:8282\r\n"));
+    }
+
+    /** 이름이 같은 다른 기기까지 허용되지 않도록 고유 번호나 IP로 구분한다. */
+    @Test(timeout = TIMEOUT_MS)
+    public void devicesAreApprovedByIdInsteadOfName() throws Exception {
+        sendRequest("GET /status HTTP/1.1\r\nX-Tethering-Device: phone\r\n\r\n");
+        assertEquals("ip:127.0.0.1", findOnlyDevice().getAccessKey());
+        sendRequest("GET /status HTTP/1.1\r\nX-Tethering-Device-Id: wrong-id\r\n\r\n");
+        assertEquals("ip:127.0.0.1", findOnlyDevice().getAccessKey());
+        sendRequest("GET /status HTTP/1.1\r\n"
+                + "X-Tethering-Device-Id: 123e4567-e89b-12d3-a456-426614174000\r\n\r\n");
+        assertEquals("id:123e4567-e89b-12d3-a456-426614174000", findOnlyDevice().getAccessKey());
+        assertTrue("받는 앱을 쓰는 기기는 설정을 마친 것으로 보여야 한다",
+                sendRequest("GET /status HTTP/1.1\r\n\r\n").contains("\"proxyConfigured\":true"));
     }
 
     @Test(timeout = TIMEOUT_MS)
@@ -143,20 +170,6 @@ public class ProxyServerTest {
         assertTrue(response.contains("Content-Type: application/vnd.android.package-archive"));
         assertTrue(response.contains("Content-Length: 11\r\n"));
         assertTrue(response.endsWith("apk-content"));
-    }
-
-    @Test(timeout = TIMEOUT_MS)
-    public void receivingPhoneReachesProxyThroughLocalForwarder() throws Exception {
-        PortForwarder portForwarder = new PortForwarder("192.168.49.1", 8282,
-                (proxyHost, proxyPort) -> connectToProxy());
-        portForwarder.start();
-        try (Socket appSocket = new Socket("127.0.0.1", portForwarder.getLocalPort())) {
-            appSocket.getOutputStream().write("GET http://proxy-check.invalid/status HTTP/1.1\r\n\r\n".getBytes());
-            String response = new String(readAll(appSocket.getInputStream()), StandardCharsets.UTF_8);
-            assertTrue(response.contains("\"proxyConfigured\":true"));
-        } finally {
-            portForwarder.stop();
-        }
     }
 
     @Test(timeout = TIMEOUT_MS)

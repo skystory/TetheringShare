@@ -70,22 +70,22 @@ final class DeviceListAdapter extends BaseAdapter {
         setText(deviceRow, R.id.device_traffic_text, context.getString(R.string.device_traffic,
                 Formatter.formatShortFileSize(context, connectedDevice.getDownloadedBytes()),
                 Formatter.formatShortFileSize(context, connectedDevice.getUploadedBytes())));
-        bindAccessButton(deviceRow, connectedDevice.getName());
+        bindAccessButton(deviceRow, connectedDevice.getAccessKey());
         return deviceRow;
     }
 
     /** 화이트리스트가 켜져 있을 때만 허용/차단 버튼을 보여준다. */
-    private void bindAccessButton(View deviceRow, String deviceName) {
+    private void bindAccessButton(View deviceRow, String accessKey) {
         Button accessButton = deviceRow.findViewById(R.id.device_access_button);
         if (!deviceAccessStore.isWhitelistEnabled()) {
             accessButton.setVisibility(View.GONE);
             return;
         }
-        boolean approved = deviceAccessStore.isApproved(deviceName);
+        boolean approved = deviceAccessStore.isApproved(accessKey);
         accessButton.setVisibility(View.VISIBLE);
         accessButton.setText(approved ? R.string.device_block : R.string.device_allow);
         accessButton.setOnClickListener(clickedView -> {
-            deviceAccessStore.setApproved(deviceName, !approved);
+            deviceAccessStore.setApproved(accessKey, !approved);
             notifyDataSetChanged();
         });
     }

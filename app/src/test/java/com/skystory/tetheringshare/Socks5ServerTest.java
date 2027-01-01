@@ -137,6 +137,37 @@ public class Socks5ServerTest {
         }
     }
 
+    /** 없는 주소나 잘린 패킷 하나 때문에 게임·통화 전체가 끊기면 안 된다. */
+    @Test(timeout = TIMEOUT_MS)
+    public void udpRelaySurvivesBadDatagrams() throws Exception {
+        try (Socket controlSocket = new Socket(loopback, socks5Server.getLocalPort());
+             DatagramSocket clientUdp = new DatagramSocket()) {
+            OutputStream out = controlSocket.getOutputStream();
+            DataInputStream in = new DataInputStream(controlSocket.getInputStream());
+            out.write(new byte[]{5, 1, 0});
+            readBytes(in, 2);
+            out.write(new byte[]{5, 3, 0, 1, 0, 0, 0, 0, 0, 0});
+            byte[] reply = readBytes(in, 10);
+            InetSocketAddress relayAddress =
+                    new InetSocketAddress(loopback, ((reply[8] & 0xFF) << 8) | (reply[9] & 0xFF));
+
+            byte[] unknownDomain = {0, 0, 0, 3, 9, 'a', '.', 'i', 'n', 'v', 'a', 'l', 'i', 'd', 0, 53, 'q'};
+            byte[] truncatedHeader = {0, 0, 0, 1};
+            byte[] overlongDomain = {0, 0, 0, 3, (byte) 255, 'a'};
+            byte[] normalDatagram = wrapUdp(udpEchoServer.getLocalPort(), "ping".getBytes(StandardCharsets.UTF_8));
+            for (byte[] datagram : new byte[][]{unknownDomain, truncatedHeader, overlongDomain, {}, normalDatagram}) {
+                clientUdp.send(new DatagramPacket(datagram, datagram.length, relayAddress));
+            }
+
+            byte[] responseBuffer = new byte[2048];
+            DatagramPacket response = new DatagramPacket(responseBuffer, responseBuffer.length);
+            clientUdp.setSoTimeout(TIMEOUT_MS);
+            clientUdp.receive(response);
+            assertEquals("PING",
+                    new String(responseBuffer, 10, response.getLength() - 10, StandardCharsets.UTF_8));
+        }
+    }
+
     @Test(timeout = TIMEOUT_MS)
     public void blockedDeviceGetsNotAllowedReply() throws Exception {
         ConnectedDevices connectedDevices = new ConnectedDevices(0);

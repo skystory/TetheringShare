@@ -18,16 +18,20 @@ import java.util.concurrent.TimeUnit;
 abstract class ClientSocketServer {
 
     private static final int PENDING_CONNECTION_LIMIT = 128;
-    private static final int MAX_WORKER_THREADS = 600;
+    private static final int MAX_WORKER_THREADS = 1_200;
+    /** 연결이 많을 때 메모리를 아낀다. */
+    private static final int WORKER_STACK_BYTES = 256 * 1024;
 
     private final InetAddress listenAddress;
     private final int listenPort;
 
     private final Set<Socket> openSockets = Collections.newSetFromMap(new ConcurrentHashMap<Socket, Boolean>());
     private final ThreadPoolExecutor workerPool = new ThreadPoolExecutor(
-            0, MAX_WORKER_THREADS, 30, TimeUnit.SECONDS, new SynchronousQueue<Runnable>());
+            0, MAX_WORKER_THREADS, 30, TimeUnit.SECONDS, new SynchronousQueue<Runnable>(),
+            task -> new Thread(null, task, "share-worker", WORKER_STACK_BYTES));
 
     private ServerSocket serverSocket;
+    private volatile boolean isStopped;
 
     ClientSocketServer(InetAddress listenAddress, int listenPort) {
         this.listenAddress = listenAddress;
@@ -51,6 +55,7 @@ abstract class ClientSocketServer {
     }
 
     public final void stop() {
+        isStopped = true;
         if (serverSocket != null) {
             SocketRelay.closeQuietly(serverSocket);
         }
@@ -70,6 +75,7 @@ abstract class ClientSocketServer {
                      TrafficCounter trafficCounter, RateLimiter rateLimiter) throws IOException {
         openSockets.add(originSocket);
         try {
+            requireRunning();
             originSocket.setTcpNoDelay(true);
             clientSocket.getOutputStream().write(firstBytesToClient);
             originSocket.getOutputStream().write(firstBytesToOrigin);
@@ -77,6 +83,13 @@ abstract class ClientSocketServer {
         } finally {
             SocketRelay.closeQuietly(originSocket);
             openSockets.remove(originSocket);
+        }
+    }
+
+    /** 중지하는 순간에 열린 연결은 중지 처리에서 빠지므로 여기서 걸러낸다. */
+    private void requireRunning() throws IOException {
+        if (isStopped) {
+            throw new IOException("서버가 중지됨");
         }
     }
 
@@ -100,7 +113,9 @@ abstract class ClientSocketServer {
     private void handleClient(Socket clientSocket) {
         openSockets.add(clientSocket);
         try {
+            requireRunning();
             clientSocket.setTcpNoDelay(true);
+            clientSocket.setKeepAlive(true);
             serveClient(clientSocket);
         } catch (IOException | RejectedExecutionException connectionFailure) {
             // 상대가 연결을 끊었거나 처리 한도를 넘은 경우로, 소켓만 정리하면 된다.

@@ -10,6 +10,7 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
 import com.skystory.tetheringshare.settings.DeviceAccessStore;
+import com.skystory.tetheringshare.tunnel.SharingProtocol;
 
 /**
  * 한 포트에서 두 가지 일을 하는 서버.
@@ -19,9 +20,6 @@ public final class ProxyServer extends ClientSocketServer {
 
     /** 실제로 존재할 수 없는 주소. 프록시 설정을 마친 기기만 이 주소로 앱에 도달한다. */
     public static final String PROXY_CHECK_HOST = "proxy-check.invalid";
-
-    /** 받는 휴대폰의 앱이 자기 이름을 알려줄 때 쓰는 헤더. 값은 URL 인코딩되어 있다. */
-    public static final String DEVICE_NAME_HEADER = "X-Tethering-Device";
 
     private static final int REQUEST_HEAD_TIMEOUT_MS = 30_000;
     private static final byte[] NOTHING = new byte[0];
@@ -63,15 +61,17 @@ public final class ProxyServer extends ClientSocketServer {
 
         ConnectedDevice connectedDevice = connectedDevices.findOrAdd(clientSocket.getInetAddress().getHostAddress());
         connectedDevice.recordRequest(request.kind != ProxyRequest.Kind.DIRECT,
-                request.findHeader("User-Agent"), decodeDeviceName(request.findHeader(DEVICE_NAME_HEADER)));
+                request.findHeader("User-Agent"), decodeDeviceName(request.findHeader(SharingProtocol.DEVICE_NAME_HEADER)));
+        connectedDevice.recordReportedId(request.findHeader(SharingProtocol.DEVICE_ID_HEADER));
 
         boolean isForThisApp = request.kind == ProxyRequest.Kind.DIRECT || isOwnHost(request.targetHost);
-        if (!isForThisApp && !deviceAccessStore.isAllowed(connectedDevice.getName())) {
+        boolean isDeviceAllowed = deviceAccessStore.isAllowed(connectedDevice.getAccessKey());
+        if (!isForThisApp && !isDeviceAllowed) {
             // 허용되지 않은 기기: 안내 페이지로 돌려보내 승인을 기다리게 한다.
             if (request.kind == ProxyRequest.Kind.TUNNEL) {
                 respondError(clientSocket, "403 Forbidden", "승인되지 않은 기기입니다. 공유하는 휴대폰에서 허용해 주세요.");
             } else {
-                localSite.respond("/blocked", true)
+                localSite.respond("/blocked", true, false)
                         .writeTo(clientSocket.getOutputStream(), !request.method.equals("HEAD"));
                 clientSocket.shutdownOutput();
             }
@@ -80,8 +80,10 @@ public final class ProxyServer extends ClientSocketServer {
         } else if (request.kind == ProxyRequest.Kind.TUNNEL) {
             respondError(clientSocket, "403 Forbidden", "허용되지 않는 주소입니다.");
         } else {
-            boolean requestedThroughProxy = request.kind == ProxyRequest.Kind.FORWARD;
-            localSite.respond(request.path, requestedThroughProxy)
+            // 받는 앱으로 연결한 기기는 프록시를 거치지 않고 안내 페이지에 바로 접속한다.
+            boolean requestedThroughProxy = request.kind == ProxyRequest.Kind.FORWARD
+                    || connectedDevice.isReceiveAppRunning();
+            localSite.respond(request.path, requestedThroughProxy, isDeviceAllowed)
                     .writeTo(clientSocket.getOutputStream(), !request.method.equals("HEAD"));
             clientSocket.shutdownOutput();
         }

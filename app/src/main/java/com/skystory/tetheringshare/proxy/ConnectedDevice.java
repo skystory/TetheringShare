@@ -1,5 +1,7 @@
 package com.skystory.tetheringshare.proxy;
 
+import com.skystory.tetheringshare.settings.DeviceAccessStore;
+
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -13,12 +15,16 @@ public final class ConnectedDevice {
     /** 크롬은 개인정보 보호를 위해 모든 기종을 "K"로 보낸다. */
     private static final String HIDDEN_MODEL_NAME = "K";
     private static final int MAX_NAME_LENGTH = 40;
+    private static final long RECEIVE_APP_REPORT_LIMIT_MS = 45_000L;
+    private static final Pattern DEVICE_ID_PATTERN = Pattern.compile("[0-9a-f-]{36}");
 
     public final String ipAddress;
     final TrafficCounter trafficCounter;
 
     private String name = "이름을 알 수 없는 기기";
     private NameQuality nameQuality = NameQuality.UNKNOWN;
+    private volatile String reportedId;
+    private volatile long lastReportedAtMs;
     private volatile boolean isProxyConfigured;
     private volatile long lastActiveAtMs;
     private long flushedDownloaded;
@@ -35,6 +41,28 @@ public final class ConnectedDevice {
     /** 속도 제한이 없으면 null. */
     public RateLimiter getRateLimiter() {
         return rateLimiter;
+    }
+
+    /**
+     * 허용 여부를 저장하는 열쇠. 이름은 같은 기기가 여럿일 수 있어 쓰지 않는다.
+     * 받는 앱을 쓰는 기기는 고유 번호로, 나머지는 이번 공유 동안 유지되는 IP 주소로 구분한다.
+     */
+    public String getAccessKey() {
+        String knownId = reportedId;
+        return knownId != null ? DeviceAccessStore.DEVICE_ID_PREFIX + knownId
+                : DeviceAccessStore.IP_ADDRESS_PREFIX + ipAddress;
+    }
+
+    void recordReportedId(String newReportedId) {
+        if (newReportedId != null && DEVICE_ID_PATTERN.matcher(newReportedId).matches()) {
+            reportedId = newReportedId;
+            lastReportedAtMs = System.currentTimeMillis();
+        }
+    }
+
+    /** 받는 앱은 연결된 동안 주기적으로 상태를 물어본다. */
+    boolean isReceiveAppRunning() {
+        return System.currentTimeMillis() - lastReportedAtMs < RECEIVE_APP_REPORT_LIMIT_MS;
     }
 
     synchronized void recordRequest(boolean usedProxy, String userAgent, String reportedName) {

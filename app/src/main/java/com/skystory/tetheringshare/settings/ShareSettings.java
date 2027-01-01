@@ -3,14 +3,16 @@ package com.skystory.tetheringshare.settings;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.skystory.tetheringshare.tunnel.SharingProtocol;
+
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 
 /** Wi-Fi 이름과 비밀번호 등 사용자가 정한 공유 설정. 값을 고정해야 기기마다 한 번만 설정하면 된다. */
 public final class ShareSettings {
 
-    public static final int PROXY_PORT = 8282;
-    public static final int SOCKS_PORT = 8283;
+    public static final int PROXY_PORT = SharingProtocol.HTTP_PROXY_PORT;
+    public static final int SOCKS_PORT = SharingProtocol.SOCKS_PROXY_PORT;
 
     /** 안드로이드가 Wi-Fi Direct 이름에 강제하는 앞부분이라 바꿀 수 없다. */
     public static final String NETWORK_NAME_PREFIX = "DIRECT-";
@@ -37,6 +39,7 @@ public final class ShareSettings {
     private static final String KEY_IDLE_STOP_MINUTES = "idle_stop_minutes";
     private static final String KEY_SPEED_LIMIT_KBPS = "speed_limit_kbps";
     private static final String KEY_THEME_MODE = "theme_mode";
+    private static final String KEY_BATTERY_ASKED = "battery_asked";
     private static final String KEY_IDLE_EXIT_MINUTES = "idle_exit_minutes";
     private static final String DEFAULT_NETWORK_LABEL = "TetheringShare";
 
@@ -92,6 +95,14 @@ public final class ShareSettings {
 
     public int getThemeMode() {
         return preferences.getInt(KEY_THEME_MODE, 0);
+    }
+
+    public boolean wasBatteryExemptionAsked() {
+        return preferences.getBoolean(KEY_BATTERY_ASKED, false);
+    }
+
+    public void markBatteryExemptionAsked() {
+        preferences.edit().putBoolean(KEY_BATTERY_ASKED, true).apply();
     }
 
     public void saveThemeMode(int themeMode) {

@@ -1,7 +1,9 @@
 package com.skystory.tetheringshare;
 
-import android.content.Context;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.location.LocationManager;
 import android.net.Uri;
@@ -10,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.format.Formatter;
 import android.view.View;
@@ -122,7 +125,7 @@ public final class MainActivity extends Activity implements ShareStatusStore.Lis
         if (availableUpdate == null || isFinishing()) {
             return;
         }
-        new android.app.AlertDialog.Builder(this)
+        new AlertDialog.Builder(this)
                 .setTitle(R.string.update_available_title)
                 .setMessage(getString(R.string.update_available_message, availableUpdate.versionName))
                 .setPositiveButton(R.string.update_now, (dialog, which) ->
@@ -235,6 +238,31 @@ public final class MainActivity extends Activity implements ShareStatusStore.Lis
             return;
         }
         startForegroundService(TetheringShareService.createStartIntent(this));
+        askBatteryExemptionOnce();
+    }
+
+    /** 배터리 최적화 예외를 처음 한 번만 권한다. */
+    private void askBatteryExemptionOnce() {
+        boolean isAlreadyExempt = getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+        if (isAlreadyExempt || shareSettings.wasBatteryExemptionAsked()) {
+            return;
+        }
+        shareSettings.markBatteryExemptionAsked();
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.battery_title)
+                .setMessage(R.string.battery_message)
+                .setPositiveButton(R.string.battery_allow, (dialog, which) -> openBatteryExemptionRequest())
+                .setNegativeButton(R.string.battery_later, null)
+                .show();
+    }
+
+    private void openBatteryExemptionRequest() {
+        Uri ownPackageUri = Uri.parse("package:" + getPackageName());
+        try {
+            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, ownPackageUri));
+        } catch (ActivityNotFoundException requestScreenMissing) {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ownPackageUri));
+        }
     }
 
     /** 안드로이드 12 이하는 위치가 꺼져 있으면 핫스팟 정보를 읽을 수 없다. */
@@ -297,13 +325,13 @@ public final class MainActivity extends Activity implements ShareStatusStore.Lis
                 : getString(R.string.devices_all_known);
     }
 
-    /** 공유를 멈추고 앱을 완전히 닫는다. */
     @Override
     protected void onDestroy() {
         AppExitSignal.clearListener(exitListener);
         super.onDestroy();
     }
 
+    /** 공유를 멈추고 앱을 완전히 닫는다. */
     private void exitApp() {
         if (ShareStatusStore.getStatus().isActive()) {
             startForegroundService(TetheringShareService.createStopIntent(this));

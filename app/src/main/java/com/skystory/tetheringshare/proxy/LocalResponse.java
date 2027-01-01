@@ -45,9 +45,16 @@ public final class LocalResponse {
     }
 
     public static LocalResponse download(String contentType, String downloadFileName, File sourceFile) {
-        String downloadHeader = "Content-Disposition: attachment; filename=\"" + downloadFileName + "\"\r\n";
-        return new LocalResponse("200 OK", contentType, downloadHeader,
+        return new LocalResponse("200 OK", contentType, buildDownloadHeader(downloadFileName),
                 sourceFile.length(), () -> new FileInputStream(sourceFile));
+    }
+
+    public static LocalResponse downloadText(String contentType, String downloadFileName, String fileText) {
+        return text("200 OK", contentType, buildDownloadHeader(downloadFileName), fileText);
+    }
+
+    private static String buildDownloadHeader(String downloadFileName) {
+        return "Content-Disposition: attachment; filename=\"" + downloadFileName + "\"\r\n";
     }
 
     private static LocalResponse text(String statusLine, String contentType, String extraHeaders, String bodyText) {

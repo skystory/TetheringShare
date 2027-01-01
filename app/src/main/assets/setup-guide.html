@@ -112,12 +112,21 @@
     </div>
 
     <div data-guide="windows" hidden>
+      <h3>간편 연결</h3>
+      <a class="button" href="/TetheringShare-PC.bat">연결 파일 받기</a>
+      <ol>
+        <li>받은 <strong>TetheringShare-PC.bat</strong> 파일을 두 번 누르면 인터넷이 연결됩니다.</li>
+        <li>다 쓴 뒤 <strong>같은 파일을 한 번 더</strong> 실행하면 원래 설정으로 돌아갑니다.</li>
+      </ol>
+      <p class="muted">브라우저가 받기를 막으면 <strong>유지</strong>를, "Windows의 PC 보호" 창이 뜨면 <strong>추가 정보 → 실행</strong>을 누르세요. 이 파일은 현재 사용자의 프록시 설정만 바꿉니다.</p>
+
+      <h3 class="divided">직접 설정</h3>
       <ol>
         <li><strong>설정 → 네트워크 및 인터넷 → 프록시</strong>로 들어갑니다.</li>
         <li><strong>설정 스크립트 사용</strong>을 켜고 아래 주소를 넣은 뒤 저장합니다.</li>
       </ol>
       <div class="proxy-value"><code style="font-size:15px">http://{{PROXY_HOST}}:{{PROXY_PORT}}/proxy.pac</code><button class="copy" data-copy="http://{{PROXY_HOST}}:{{PROXY_PORT}}/proxy.pac">복사</button></div>
-      <p class="muted">Windows는 이 설정을 모든 Wi-Fi에 적용합니다. 다 쓴 뒤에는 꺼 주세요.</p>
+      <p class="muted">Windows는 이 설정을 모든 Wi-Fi에 적용합니다. 다 쓴 뒤에는 꺼 주세요. 웹 브라우저처럼 Windows 프록시 설정을 따르는 프로그램에서 작동합니다.</p>
     </div>
 
     <div data-guide="other" hidden>
@@ -132,7 +141,7 @@
     <div class="proxy-value"><span>포트</span><code>{{PROXY_PORT}}</code><button class="copy" data-copy="{{PROXY_PORT}}">복사</button></div>
   </section>
 
-  <p class="muted" style="margin-top:16px">웹과 대부분의 앱에서 작동합니다. 온라인 게임이나 음성 통화처럼 프록시를 쓰지 않는 앱은 연결되지 않을 수 있습니다.</p>
+  <p class="muted" style="margin-top:16px">안드로이드는 <strong>테더링쉐어VPN</strong> 앱으로 연결하면 게임·메신저를 포함한 모든 앱이 인터넷을 씁니다. 직접 설정한 기기는 웹과 프록시를 지원하는 앱에서만 작동합니다.</p>
 </main>
 
 <script>
@@ -174,12 +183,15 @@
     setTimeout(function () { copyButton.textContent = '복사'; }, 1500);
   }
 
-  function showConnectionState(isConfigured, isInternetAvailable) {
+  function showConnectionState(isConfigured, isInternetAvailable, isDeviceAllowed) {
     var stateBox = document.getElementById('connection-state');
     var stateTitle = document.getElementById('state-title');
     var stateDetail = document.getElementById('state-detail');
-    stateBox.classList.toggle('done', isConfigured && isInternetAvailable);
-    if (isConfigured && isInternetAvailable) {
+    stateBox.classList.toggle('done', isConfigured && isInternetAvailable && isDeviceAllowed);
+    if (isConfigured && !isDeviceAllowed) {
+      stateTitle.textContent = '허용을 기다리는 중입니다';
+      stateDetail.textContent = '공유하는 휴대폰의 기기 목록에서 이 기기를 허용해 주세요.';
+    } else if (isConfigured && isInternetAvailable) {
       stateTitle.textContent = '설정이 끝났습니다';
       stateDetail.textContent = '이제 인터넷을 사용할 수 있습니다. 이 창은 닫아도 됩니다.';
     } else if (isConfigured) {
@@ -191,16 +203,21 @@
     }
   }
 
+  function askStatus(statusUrl) {
+    return fetch(statusUrl, { cache: 'no-store' }).then(function (response) { return response.json(); });
+  }
+
   // 존재하지 않는 주소라서, 프록시 설정을 마친 기기만 응답을 받는다.
+  // 앱으로 연결한 기기는 프록시를 쓰지 않으므로 이 페이지의 주소로 한 번 더 물어본다.
   function checkConnection() {
-    return fetch(CHECK_URL, { cache: 'no-store' })
-      .then(function (response) { return response.json(); })
+    return askStatus(CHECK_URL)
+      .catch(function () { return askStatus('/status'); })
       .then(function (status) {
-        showConnectionState(status.proxyConfigured, status.internetAvailable);
+        showConnectionState(status.proxyConfigured, status.internetAvailable, status.deviceAllowed);
         return status.proxyConfigured;
       })
       .catch(function () {
-        showConnectionState(false, false);
+        showConnectionState(false, false, true);
         return false;
       });
   }

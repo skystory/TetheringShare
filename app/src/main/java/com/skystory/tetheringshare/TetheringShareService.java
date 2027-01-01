@@ -1,5 +1,4 @@
 package com.skystory.tetheringshare;
-import android.os.Looper;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -14,6 +13,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.os.SystemClock;
 
 import com.skystory.tetheringshare.guide.SetupGuideSite;
 import com.skystory.tetheringshare.network.InternetConnection;
@@ -22,11 +22,14 @@ import com.skystory.tetheringshare.proxy.ConnectedDevice;
 import com.skystory.tetheringshare.proxy.ConnectedDevices;
 import com.skystory.tetheringshare.proxy.ProxyServer;
 import com.skystory.tetheringshare.proxy.Socks5Server;
+import com.skystory.tetheringshare.proxy.TrafficCounter;
 import com.skystory.tetheringshare.settings.DeviceAccessStore;
 import com.skystory.tetheringshare.settings.ShareSettings;
 import com.skystory.tetheringshare.status.ShareStatus;
 import com.skystory.tetheringshare.stats.UsageStatsStore;
 import com.skystory.tetheringshare.status.ShareStatusStore;
+import com.skystory.tetheringshare.tunnel.TransferSpeed;
+import com.skystory.tetheringshare.tunnel.TransferText;
 import com.skystory.tetheringshare.widget.TetheringWidgetProvider;
 
 import java.io.File;
@@ -52,6 +55,7 @@ public final class TetheringShareService extends Service
     private static final int MAX_SERVER_START_ATTEMPTS = 6;
     private static final long SERVER_START_RETRY_DELAY_MS = 500L;
     private static final long USAGE_FLUSH_INTERVAL_MS = 5_000L;
+    private static final long NOTIFICATION_INTERVAL_MS = 3_000L;
 
     /** 핫스팟·서버 상태는 모두 이 스레드에서만 바꾼다. */
     private HandlerThread workThread;
@@ -67,6 +71,8 @@ public final class TetheringShareService extends Service
     private Socks5Server socks5Server;
     private long noDeviceSinceMs;
     private final Runnable usageFlusher = this::flushUsageAndReschedule;
+    private final TransferSpeed transferSpeed = new TransferSpeed();
+    private final Runnable notificationRefresher = this::refreshNotification;
 
     private boolean isSharing;
     private String hotspotHost;
@@ -145,6 +151,7 @@ public final class TetheringShareService extends Service
         isSharing = true;
         recoveryAttemptCount = 0;
         connectedDeviceCount = 0;
+        DeviceAccessStore.forgetIpApprovals();
         ShareStatusStore.resetConnectedDevices((long) shareSettings.getSpeedLimitKbps() * 1024L);
         publishStatus(ShareStatus.starting("핫스팟을 켜는 중"));
 
@@ -152,6 +159,7 @@ public final class TetheringShareService extends Service
         usageStats.maybeRollover();
         noDeviceSinceMs = 0;
         workHandler.postDelayed(usageFlusher, USAGE_FLUSH_INTERVAL_MS);
+        workHandler.postDelayed(notificationRefresher, NOTIFICATION_INTERVAL_MS);
         internetConnection.start(shareSettings.isCellularOnly());
         wifiDirectHotspot.start(shareSettings);
     }
@@ -165,6 +173,7 @@ public final class TetheringShareService extends Service
 
     private void releaseResources() {
         workHandler.removeCallbacks(usageFlusher);
+        workHandler.removeCallbacks(notificationRefresher);
         flushUsageOnce();
         isSharing = false;
         hotspotHost = null;
@@ -188,7 +197,8 @@ public final class TetheringShareService extends Service
         }
         String proxyHost = hotspotAddress.getHostAddress();
         SetupGuideSite setupGuideSite = new SetupGuideSite(
-                readSetupGuideTemplate(),
+                readAssetText("setup-guide.html"),
+                readAssetText("windows-proxy.bat"),
                 shareSettings.getNetworkName(),
                 shareSettings.getPassphrase(),
                 proxyHost,
@@ -375,6 +385,23 @@ public final class TetheringShareService extends Service
         }
     }
 
+    /** 공유 중 알림의 속도와 사용량을 새로 고친다. 화면이 꺼져 있으면 볼 사람이 없어 쉬어 간다. */
+    private void refreshNotification() {
+        if (!isSharing) {
+            return;
+        }
+        ShareStatus shareStatus = ShareStatusStore.getStatus();
+        boolean isShown = shareStatus.phase == ShareStatus.Phase.RUNNING
+                && getSystemService(PowerManager.class).isInteractive();
+        if (isShown) {
+            TrafficCounter totalTraffic = ShareStatusStore.getConnectedDevices().getTotalTraffic();
+            transferSpeed.measure(totalTraffic.getDownloadedBytes(), totalTraffic.getUploadedBytes(),
+                    SystemClock.elapsedRealtime());
+            getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, buildNotification(shareStatus));
+        }
+        workHandler.postDelayed(notificationRefresher, NOTIFICATION_INTERVAL_MS);
+    }
+
     /** 내장된 테더링쉐어VPN 설치 파일을 캐시로 꺼내, 접속 기기에 내려줄 수 있게 한다. */
     private File copyEmbeddedVpnApk() {
         File apkFile = new File(getCacheDir(), "TetheringShareVPN.apk");
@@ -391,11 +418,11 @@ public final class TetheringShareService extends Service
         return apkFile;
     }
 
-    private String readSetupGuideTemplate() {
+    private String readAssetText(String assetName) {
         try {
-            return AssetTextReader.read(this, "setup-guide.html");
+            return AssetTextReader.read(this, assetName);
         } catch (IOException missingAsset) {
-            throw new IllegalStateException("앱에 안내 페이지 파일이 없음", missingAsset);
+            throw new IllegalStateException("앱에 파일이 없음: " + assetName, missingAsset);
         }
     }
 
@@ -421,13 +448,17 @@ public final class TetheringShareService extends Service
 
         Notification.Builder notificationBuilder = new Notification.Builder(this, NOTIFICATION_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_tethering)
-                .setContentTitle(getString(R.string.app_name))
-                .setContentText(StatusText.describe(this, shareStatus))
+                .setContentTitle(StatusText.describe(this, shareStatus))
                 .setContentIntent(openAppIntent)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .addAction(new Notification.Action.Builder(
                         null, getString(R.string.action_stop), stopSharingIntent).build());
+        if (shareStatus.phase == ShareStatus.Phase.RUNNING) {
+            TrafficCounter totalTraffic = ShareStatusStore.getConnectedDevices().getTotalTraffic();
+            notificationBuilder.setContentText(TransferText.describe(this, transferSpeed,
+                    totalTraffic.getDownloadedBytes() + totalTraffic.getUploadedBytes()));
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             notificationBuilder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         }

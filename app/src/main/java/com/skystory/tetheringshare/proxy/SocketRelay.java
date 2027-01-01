@@ -15,7 +15,8 @@ final class SocketRelay {
 
     private static final int BUFFER_BYTES = 32 * 1024;
     private static final int IDLE_CHECK_INTERVAL_MS = 30_000;
-    private static final long OPEN_IDLE_LIMIT_MS = 5 * 60_000L;
+    /** 메신저·푸시 알림은 10분 넘게 조용하다가도 쓰인다. */
+    private static final long OPEN_IDLE_LIMIT_MS = 30 * 60_000L;
     private static final long HALF_CLOSED_IDLE_LIMIT_MS = 60_000L;
 
     private final Socket clientSocket;
@@ -69,6 +70,7 @@ final class SocketRelay {
             copy(originSocket.getInputStream(), clientSocket.getOutputStream(), false);
             finishDirection(clientSocket);
         } catch (IOException connectionClosed) {
+            reportBrokenDownload();
             closeBoth();
         }
     }
@@ -111,6 +113,15 @@ final class SocketRelay {
         }
         isHalfClosed = true;
         receivingSocket.shutdownOutput();
+    }
+
+    /** 도중에 끊긴 것을 정상 종료로 알리면 잘린 파일을 다 받은 것으로 알게 된다. 강제 종료(RST)로 알린다. */
+    private void reportBrokenDownload() {
+        try {
+            clientSocket.setSoLinger(true, 0);
+        } catch (IOException alreadyClosed) {
+            // 클라이언트가 먼저 끊었다.
+        }
     }
 
     private boolean isIdleTooLong() {
