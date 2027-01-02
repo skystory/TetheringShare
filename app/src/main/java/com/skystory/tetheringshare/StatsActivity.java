@@ -1,7 +1,5 @@
 package com.skystory.tetheringshare;
 
-import android.content.Context;
-import android.app.Activity;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -18,7 +16,7 @@ import com.skystory.tetheringshare.stats.UsageStatsStore.PeriodSummary;
 import java.util.List;
 
 /** 초기화 일자 이후의 전체·기기별 데이터 사용량을 그래프와 목록으로 보여준다. */
-public final class StatsActivity extends Activity {
+public final class StatsActivity extends ThemedActivity {
 
     private static final long REFRESH_INTERVAL_MS = 2_000L;
 
@@ -35,14 +33,6 @@ public final class StatsActivity extends Activity {
     private LinearLayout deviceListContainer;
     private TextView historyTitle;
     private LinearLayout historyContainer;
-
-    private int appliedThemeMode;
-
-    @Override
-    protected void attachBaseContext(Context baseContext) {
-        appliedThemeMode = new com.skystory.tetheringshare.settings.ShareSettings(baseContext).getThemeMode();
-        super.attachBaseContext(ThemeHelper.applyTheme(baseContext));
-    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,10 +55,6 @@ public final class StatsActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (appliedThemeMode != new com.skystory.tetheringshare.settings.ShareSettings(this).getThemeMode()) {
-            recreate();
-            return;
-        }
         refresh();
     }
 

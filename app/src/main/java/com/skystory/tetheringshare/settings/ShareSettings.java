@@ -38,6 +38,10 @@ public final class ShareSettings {
     private static final String KEY_AUTO_START = "auto_start";
     private static final String KEY_IDLE_STOP_MINUTES = "idle_stop_minutes";
     private static final String KEY_SPEED_LIMIT_KBPS = "speed_limit_kbps";
+    /** 테마 값은 설정 화면의 목록 순서와 같다. 0은 시스템 기본이다. */
+    public static final int THEME_MODE_LIGHT = 1;
+    public static final int THEME_MODE_DARK = 2;
+
     private static final String KEY_THEME_MODE = "theme_mode";
     private static final String KEY_BATTERY_ASKED = "battery_asked";
     private static final String KEY_IDLE_EXIT_MINUTES = "idle_exit_minutes";

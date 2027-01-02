@@ -1,9 +1,7 @@
 package com.skystory.tetheringshare;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
-import android.content.Context;
 import android.content.Intent;
 import android.location.LocationManager;
 import android.net.Uri;
@@ -37,17 +35,19 @@ import com.skystory.tetheringshare.widget.TetheringWidgetProvider;
 import java.util.List;
 
 /** 인터넷을 공유하는 메인 화면. 공유 중에는 탭으로 QR·기기 목록을 보여준다. */
-public final class MainActivity extends Activity implements ShareStatusStore.Listener {
+public final class MainActivity extends ThemedActivity implements ShareStatusStore.Listener {
 
     private static final int PERMISSION_REQUEST_CODE = 1;
     private static final long USAGE_REFRESH_INTERVAL_MS = 1_000L;
     private static final int QR_IMAGE_SIZE_PX = 800;
+    private static final String STATE_SELECTED_TAB = "selected_tab";
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable usageRefresher = this::refreshUsage;
 
     private ShareSettings shareSettings;
     private String shownGuideUrl;
+    private int shownTabId;
 
     private TextView statusText;
     private TextView wifiNameText;
@@ -61,24 +61,7 @@ public final class MainActivity extends Activity implements ShareStatusStore.Lis
     private TextView devicesSummaryText;
     private DeviceListAdapter deviceListAdapter;
 
-    private int appliedThemeMode;
-
     private final AppExitSignal.Listener exitListener = this::exitApp;
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (appliedThemeMode != new com.skystory.tetheringshare.settings.ShareSettings(this).getThemeMode()) {
-            recreate();
-            return;
-        }
-    }
-
-    @Override
-    protected void attachBaseContext(Context baseContext) {
-        appliedThemeMode = new com.skystory.tetheringshare.settings.ShareSettings(baseContext).getThemeMode();
-        super.attachBaseContext(ThemeHelper.applyTheme(baseContext));
-    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -101,7 +84,7 @@ public final class MainActivity extends Activity implements ShareStatusStore.Lis
         deviceListAdapter = new DeviceListAdapter(this, new com.skystory.tetheringshare.settings.DeviceAccessStore(this));
         ListView deviceList = findViewById(R.id.device_list);
         deviceList.setAdapter(deviceListAdapter);
-        setUpTabs();
+        setUpTabs(savedInstanceState);
 
         toggleButton.setOnClickListener(clickedView -> toggleSharing());
         findViewById(R.id.settings_top_button).setOnClickListener(clickedView ->
@@ -194,15 +177,25 @@ public final class MainActivity extends Activity implements ShareStatusStore.Lis
         }
     }
 
-    private void setUpTabs() {
+    /** 테마가 바뀌어 화면을 다시 만들 때 보던 탭을 기억한다. */
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_SELECTED_TAB, shownTabId);
+    }
+
+    private void setUpTabs(Bundle savedInstanceState) {
         int[] tabIds = {R.id.wifi_tab, R.id.guide_tab, R.id.devices_tab};
         for (int tabId : tabIds) {
             findViewById(tabId).setOnClickListener(clickedTab -> selectTab(clickedTab.getId()));
         }
-        selectTab(R.id.wifi_tab);
+        selectTab(savedInstanceState == null
+                ? R.id.wifi_tab
+                : savedInstanceState.getInt(STATE_SELECTED_TAB, R.id.wifi_tab));
     }
 
     private void selectTab(int selectedTabId) {
+        shownTabId = selectedTabId;
         showTab(R.id.wifi_tab, R.id.wifi_panel, selectedTabId);
         showTab(R.id.guide_tab, R.id.guide_panel, selectedTabId);
         showTab(R.id.devices_tab, R.id.devices_panel, selectedTabId);

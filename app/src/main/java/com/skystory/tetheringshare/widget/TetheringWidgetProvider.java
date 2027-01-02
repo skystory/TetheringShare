@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.widget.RemoteViews;
 
 import com.skystory.tetheringshare.MainActivity;
@@ -36,14 +37,22 @@ public final class TetheringWidgetProvider extends AppWidgetProvider {
         widgetView.setTextViewText(R.id.widget_status, StatusText.describe(context, shareStatus));
         widgetView.setInt(R.id.widget_toggle, "setBackgroundResource",
                 isActive ? R.drawable.widget_toggle_on : R.drawable.widget_toggle_off);
-        widgetView.setInt(R.id.widget_toggle, "setColorFilter",
-                context.getColor(isActive ? R.color.widget_icon_on : R.color.widget_icon_off));
+        setIconColor(context, widgetView, isActive ? R.color.widget_icon_on : R.color.widget_icon_off);
         widgetView.setContentDescription(R.id.widget_toggle,
                 context.getString(isActive ? R.string.action_stop : R.string.action_start));
 
         widgetView.setOnClickPendingIntent(R.id.widget_toggle, buildToggleIntent(context));
         widgetView.setOnClickPendingIntent(R.id.widget_text_area, buildOpenAppIntent(context));
         return widgetView;
+    }
+
+    /** 안드로이드 12부터는 색 번호를 넘겨, 밝게/어둡게가 바뀌어도 홈 화면이 알맞은 색으로 그리게 한다. */
+    private static void setIconColor(Context context, RemoteViews widgetView, int iconColorResource) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            widgetView.setColor(R.id.widget_toggle, "setColorFilter", iconColorResource);
+        } else {
+            widgetView.setInt(R.id.widget_toggle, "setColorFilter", context.getColor(iconColorResource));
+        }
     }
 
     /** 권한이 아직 없으면 서비스가 시작될 수 없으므로, 앱을 열어 먼저 권한을 받는다. */

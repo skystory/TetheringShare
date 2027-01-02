@@ -1,8 +1,6 @@
 package com.skystory.tetheringshare;
 
 import android.Manifest;
-import android.app.Activity;
-import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.VpnService;
@@ -17,21 +15,13 @@ import com.skystory.tetheringshare.status.ShareStatusStore;
 import com.skystory.tetheringshare.tunnel.ReceiveStatus;
 
 /** 다른 휴대폰이 공유한 인터넷을 받는 별도 화면. QR 링크로도 열린다. */
-public final class ReceiveActivity extends Activity implements ReceiveStatus.Listener {
+public final class ReceiveActivity extends ThemedActivity implements ReceiveStatus.Listener {
 
     private static final int VPN_CONSENT_REQUEST_CODE = 1;
     private static final int NOTIFICATION_PERMISSION_REQUEST_CODE = 2;
 
     private TextView statusText;
     private Button receiveButton;
-
-    private int appliedThemeMode;
-
-    @Override
-    protected void attachBaseContext(Context baseContext) {
-        appliedThemeMode = new com.skystory.tetheringshare.settings.ShareSettings(baseContext).getThemeMode();
-        super.attachBaseContext(ThemeHelper.applyTheme(baseContext));
-    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

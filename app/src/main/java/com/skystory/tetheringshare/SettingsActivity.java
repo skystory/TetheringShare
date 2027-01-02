@@ -1,7 +1,5 @@
 package com.skystory.tetheringshare;
 
-import android.content.Context;
-import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -27,12 +25,15 @@ import com.skystory.tetheringshare.settings.ShareSettings.LabelProblem;
 import com.skystory.tetheringshare.stats.UsageStatsStore;
 
 /** 공유 설정을 보고 바꾸는 별도 화면. */
-public final class SettingsActivity extends Activity {
+public final class SettingsActivity extends ThemedActivity {
 
     private static final long BYTES_PER_GIGABYTE = 1024L * 1024L * 1024L;
 
+    private static final String STATE_SELECTED_TAB = "selected_tab";
+
     private ShareSettings shareSettings;
     private UsageStatsStore usageStats;
+    private int shownTabId;
     private DeviceAccessStore deviceAccessStore;
 
     private EditText networkLabelInput;
@@ -48,14 +49,6 @@ public final class SettingsActivity extends Activity {
     private EditText idleExitInput;
     private EditText speedLimitInput;
     private CheckBox whitelistCheckBox;
-
-    private int appliedThemeMode;
-
-    @Override
-    protected void attachBaseContext(Context baseContext) {
-        appliedThemeMode = new com.skystory.tetheringshare.settings.ShareSettings(baseContext).getThemeMode();
-        super.attachBaseContext(ThemeHelper.applyTheme(baseContext));
-    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -96,7 +89,7 @@ public final class SettingsActivity extends Activity {
         findViewById(R.id.save_button).setOnClickListener(clickedView -> saveAndClose());
         findViewById(R.id.back_button).setOnClickListener(clickedView -> finish());
         findViewById(R.id.vpn_apk_button).setOnClickListener(clickedView -> shareVpnApk());
-        setUpTabs();
+        setUpTabs(savedInstanceState);
         showAppVersion();
     }
 
@@ -185,16 +178,26 @@ public final class SettingsActivity extends Activity {
         }
     }
 
-    private void setUpTabs() {
+    /** 테마가 바뀌어 화면을 다시 만들 때 보던 탭을 기억한다. 입력하던 값은 안드로이드가 기억한다. */
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_SELECTED_TAB, shownTabId);
+    }
+
+    private void setUpTabs(Bundle savedInstanceState) {
         int[] tabIds = {R.id.settings_tab_wifi, R.id.settings_tab_behavior,
                 R.id.settings_tab_data, R.id.settings_tab_security, R.id.settings_tab_vpn};
         for (int tabId : tabIds) {
             findViewById(tabId).setOnClickListener(clickedTab -> selectTab(clickedTab.getId()));
         }
-        selectTab(R.id.settings_tab_wifi);
+        selectTab(savedInstanceState == null
+                ? R.id.settings_tab_wifi
+                : savedInstanceState.getInt(STATE_SELECTED_TAB, R.id.settings_tab_wifi));
     }
 
     private void selectTab(int selectedTabId) {
+        shownTabId = selectedTabId;
         showPanel(R.id.settings_tab_wifi, R.id.panel_wifi, selectedTabId);
         showPanel(R.id.settings_tab_behavior, R.id.panel_behavior, selectedTabId);
         showPanel(R.id.settings_tab_data, R.id.panel_data, selectedTabId);

@@ -1,7 +1,6 @@
 package com.skystory.tetheringshare.vpn;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.VpnService;
@@ -15,6 +14,7 @@ import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.skystory.tetheringshare.theme.SystemThemeActivity;
 import com.skystory.tetheringshare.tunnel.ReceiveStatus;
 import com.skystory.tetheringshare.tunnel.ReceiveTraffic;
 
@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** 테더링쉐어VPN 메인 화면: 사용량·현재 Wi-Fi 표시와 '인터넷 받기' 버튼. */
-public final class VpnClientActivity extends Activity implements ReceiveStatus.Listener {
+public final class VpnClientActivity extends SystemThemeActivity implements ReceiveStatus.Listener {
 
     private static final int VPN_CONSENT_REQUEST_CODE = 1;
     private static final int PERMISSION_REQUEST_CODE = 2;

@@ -17,8 +17,8 @@ android {
         applicationId 'com.skystory.tetheringshare.vpn'
         minSdk 29
         targetSdk 35
-        versionCode 2
-        versionName '1.1'
+        versionCode 3
+        versionName '1.2'
     }
 
     // 받기 기능은 본 앱(:app)과 같은 소스를 함께 쓴다.
